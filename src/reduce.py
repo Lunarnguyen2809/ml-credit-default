@@ -356,8 +356,6 @@ def plot_default_rate_by_component(Z, y, n_components, path, q: int = 10) -> Pat
     return save_fig(fig, path)
 
 
-
-
 def plot_tsne(X, y, path, seed: int = 0, max_points: int = 5000, pca_dims: int | None = 30,
               perplexity: float = 30.0, title: str = "t-SNE 2 chiều") -> Path:
     """t-SNE 2 chiều, màu theo nhãn. CHỈ ĐỂ TRỰC QUAN HÓA, KHÔNG phải đầu vào của mô hình.
