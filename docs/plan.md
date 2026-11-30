@@ -194,6 +194,7 @@ Ma trận thí nghiệm: 3 mô hình × 3 tỉ lệ chia × 2 dạng dữ liệu
 - **Overfit:** báo cáo metric trên cả train và validation; vẽ learning curve theo kích thước train và validation curve theo C.
 - **Mất cân bằng lớp:** thử class_weight='balanced' cho Logistic và SVM; chọn ngưỡng quyết định trên tập validation theo F1.
 - Dữ liệu giảm chiều dùng cho phân loại và 2.4(c): PCA 11 thành phần, vì PCA fit/transform trực tiếp trong Pipeline sklearn. FAMD dùng cho phần so sánh ở mục 4.2 và chạy thêm một lượt phân loại đối chứng ở tỉ lệ 7:3.
+- Logistic (#14, `build_logistic`): solver `saga` (hỗ trợ cả L1 và L2), `max_iter=5000`; kiểm tra hội tụ bằng `n_iter_` và bắt `ConvergenceWarning`. Ngưỡng F1 tối ưu dùng `thr_source="oof"` (chọn trên dự đoán out-of-fold của train). Kết quả: `results/results_logistic.csv`, `notebooks/03_logistic.ipynb`.
 - Naïve Bayes và regularization: GaussianNB không có tham số phạt như Logistic hay SVM; var_smoothing chỉ cộng thêm một lượng nhỏ vào phương sai để tránh chia cho số quá nhỏ, nên tác dụng chống overfit rất hạn chế. Báo cáo cần nêu rõ điều này. Với 30.000 mẫu và ít tham số, NB ít có nguy cơ overfit; vấn đề thường gặp của NB là underfit do giả định độc lập.
 
 **2.4(b) – dự đoán so với thực tế:**

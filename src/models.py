@@ -2,6 +2,7 @@
 
 Dò siêu tham số: 5-fold CV có phân tầng trên train, tối ưu PR-AUC (configs/experiment.yaml).
 
+Mô hình: `build_naive_bayes` (#13), `build_logistic` (#14); `build_svm_rbf` (#20) chưa làm.
 Phần dùng chung cho #13/#14/#20: `prefix_grid`, `tune`, `choose_threshold`, `score_function`,
 `build_pipeline`, `run_classification` (chạy 1 kịch bản, mặc định K1, cho 1 mô hình trên mọi tỉ lệ × dạng dữ liệu × seed;
 móc mở rộng: sampler, sampler_stage, pipeline_factory, drop_cols, tune_subsample, scenario, thr_source).
@@ -9,6 +10,7 @@ Quy ước lưới: khóa có tiền tố tên bước, "model__<tham số>" (v�
 config dùng khóa trần nên đi qua `prefix_grid` trước khi truyền vào `tune`/`run_classification`.
 """
 import time
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +18,7 @@ import pandas as pd
 from imblearn.pipeline import Pipeline
 from sklearn.decomposition import PCA
 from sklearn.base import clone
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import precision_recall_curve
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_predict, train_test_split
 from sklearn.naive_bayes import GaussianNB
@@ -39,9 +42,35 @@ def build_naive_bayes(params=None):
     return GaussianNB(**(params or {}))
 
 
+class _LogisticPenalty(LogisticRegression):
+    """LogisticRegression nhận `penalty` ("l1"/"l2") như lưới trong config, bỏ riêng cảnh báo deprecated về `penalty`.
+
+    sklearn >= 1.8 đánh dấu `penalty` là deprecated (thay bằng l1_ratio). Chỉ lọc đúng hai cảnh báo nói về `penalty`;
+    `ConvergenceWarning` và mọi cảnh báo khác vẫn hiện nguyên.
+    """
+
+    def fit(self, X, y, sample_weight=None):
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message=".*penalty.*deprecated.*")
+            warnings.filterwarnings("ignore", message="Inconsistent values: penalty=.*")
+            return super().fit(X, y, sample_weight=sample_weight)
+
+
 def build_logistic(params=None, class_weight=None):
-    """TODO(#14) – Nhóm 2, phân biệt tuyến tính. Dò C và penalty L1/L2 (solver='saga' hoặc 'liblinear')."""
-    raise NotImplementedError
+    """Logistic Regression (#14, Nhóm 2, phân biệt tuyến tính); `params` (vd {"C": 1, "penalty": "l1"}) ghi đè mặc định.
+
+    Mặc định: penalty="l2", C=1.0, solver="saga" (hỗ trợ cả L1 và L2, không phạt hệ số chặn),
+    max_iter=5000 (đủ để hội tụ trên dữ liệu đã scale; nếu vẫn không hội tụ sklearn phát `ConvergenceWarning`,
+    ta KHÔNG tắt cảnh báo này), random_state=0 (saga xáo thứ tự mẫu). C là nghịch đảo độ mạnh phạt: C nhỏ = phạt mạnh.
+    `class_weight`: None (B0, mặc định) | "balanced" (B1, issue #15) | dict; truyền thẳng vào LogisticRegression.
+    Có predict_proba nên `run_classification` (score_kind="auto") dùng xác suất và ngưỡng 0.5.
+    Lưu ý: tham số `penalty` bị sklearn đánh dấu deprecated từ 1.8 (bỏ ở 1.10; thay bằng l1_ratio 0/1); lưới trong
+    config vẫn dùng `penalty` nên cần sklearn < 1.10. Trả về `_LogisticPenalty` (lớp con của LogisticRegression, chỉ lọc
+    cảnh báo deprecated về `penalty`).
+    """
+    kw = {"penalty": "l2", "C": 1.0, "solver": "saga", "max_iter": 5000, "random_state": 0}
+    kw.update(params or {})
+    return _LogisticPenalty(class_weight=class_weight, **kw)
 
 
 def build_svm_rbf(params=None, class_weight=None):

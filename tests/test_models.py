@@ -4,13 +4,14 @@ import pandas as pd
 import pytest
 from imblearn.over_sampling import RandomOverSampler, SMOTENC
 from sklearn.decomposition import PCA
+from sklearn.linear_model import LogisticRegression
 from sklearn.naive_bayes import GaussianNB
 from sklearn.svm import SVC
 
 from src.data import PROFILE_CAT, TARGET
 from src.metrics import load_results
 from src.models import (
-    build_naive_bayes, build_pipeline, choose_threshold, prefix_grid,
+    build_logistic, build_naive_bayes, build_pipeline, choose_threshold, prefix_grid,
     run_classification, score_function,
 )
 from src.preprocess import add_derived_features, make_splits
@@ -373,3 +374,56 @@ def test_pca_chi_fit_tren_train(df, splits):
     ref_all = PCA(n_components=11, random_state=0).fit(Z_all)
     # scaler đã căn giữa nên mean_ ~ 0; phương sai giải thích mới phân biệt train với train+val
     assert not np.allclose(pca_in_pipe.explained_variance_, ref_all.explained_variance_)
+
+
+# ---------- build_logistic (#14) ----------
+
+LOGIT_GRID = {"model__C": [0.01, 1.0], "model__penalty": ["l1", "l2"]}
+
+
+def test_build_logistic_mac_dinh_va_params():
+    m = build_logistic()
+    assert isinstance(m, LogisticRegression)
+    assert (m.penalty, m.C, m.solver, m.class_weight) == ("l2", 1.0, "saga", None)
+    m = build_logistic({"C": 0.1, "penalty": "l1"}, class_weight="balanced")
+    assert (m.penalty, m.C, m.class_weight) == ("l1", 0.1, "balanced")
+
+
+def test_build_logistic_class_weight_balanced_doi_trong_so():
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(400, 3))
+    y = (X[:, 0] + rng.normal(size=400) > 1.2).astype(int)  # lớp 1 hiếm
+    p0 = build_logistic().fit(X, y).predict_proba(X)[:, 1].mean()
+    p1 = build_logistic(class_weight="balanced").fit(X, y).predict_proba(X)[:, 1].mean()
+    assert p1 > p0  # balanced đẩy xác suất lớp hiếm lên
+
+
+def test_build_logistic_l1_cho_he_so_bang_0_khi_c_nho():
+    rng = np.random.default_rng(1)
+    X = rng.normal(size=(500, 6))
+    y = (X[:, 0] + 0.3 * rng.normal(size=500) > 0).astype(int)
+    l1 = build_logistic({"C": 0.01, "penalty": "l1"}).fit(X, y)
+    l2 = build_logistic({"C": 0.01, "penalty": "l2"}).fit(X, y)
+    assert (l1.coef_ == 0).sum() > 0 and (l2.coef_ == 0).sum() == 0
+
+
+def test_run_classification_logistic_ghi_params_va_thr_oof(df, splits, tmp_path):
+    path = tmp_path / "r.csv"
+    out = run(df, splits, path, model_name="logistic", make_model=build_logistic, grid=LOGIT_GRID,
+              data_forms=("full", "pca11"), seeds=[0], thr_source="oof")
+    assert len(out) == 2 and set(out["data_form"]) == {"full", "pca11"}
+    for p in out["params"]:
+        assert set(p) == {"C", "penalty"} and p["penalty"] in ("l1", "l2")
+    saved = pd.read_csv(path)
+    assert (saved["model"] == "logistic").all() and (saved["thr_source"] == "oof").all()
+    assert saved["val_pr_auc"].between(0, 1).all()
+
+
+def test_run_classification_logistic_b1_class_weight_qua_make_model(df, splits, tmp_path):
+    out = run(df, splits, tmp_path / "r.csv", model_name="logistic", balancing="B1_class_weight",
+              make_model=lambda: build_logistic(class_weight="balanced"), grid=LOGIT_GRID, seeds=[0])
+    assert out["balancing"].iloc[0] == "B1_class_weight"
+    # balanced -> recall ở ngưỡng 0.5 cao hơn B0 trên dữ liệu mất cân bằng
+    b0 = run(df, splits, tmp_path / "r0.csv", model_name="logistic", make_model=build_logistic,
+             grid=LOGIT_GRID, seeds=[0])
+    assert out["val"].iloc[0]["recall"] >= b0["val"].iloc[0]["recall"]
