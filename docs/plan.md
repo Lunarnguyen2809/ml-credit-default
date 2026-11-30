@@ -325,7 +325,7 @@ Mọi thí nghiệm dùng chung một pipeline, cùng phân hoạch dữ liệu 
 - [ ] Ngưỡng quyết định chọn trên validation, không chọn trên test
 - [x] Mô hình tạo score ở 2.4(c) chỉ huấn luyện trên train
 - [ ] Số chiều 1/3 tính theo số chiều sau mã hóa
-- [ ] SMOTENC chỉ chạy trên train, bên trong từng fold CV; validation giữ nguyên
+- [x] SMOTENC chỉ chạy trên train, bên trong từng fold CV; validation giữ nguyên (#15: `src/balancing.py`, test trong `tests/test_balancing.py`)
 - [ ] Số chiều 1/3 tính lại sau khi thêm đặc trưng dẫn xuất (33 → 11)
 
 ### 6.4. Đánh giá công bằng
