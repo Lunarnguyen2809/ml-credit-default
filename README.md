@@ -66,14 +66,14 @@ src/
   models.py               `build_naive_bayes` (xong, #13), `build_logistic(params=None, class_weight=None)` (xong, #14: saga, max_iter=5000; `class_weight="balanced"` cho B1); SVM RBF chưa làm (#20). Phần dùng chung: `prefix_grid`, `tune`, `choose_threshold`, `score_function`, `build_pipeline`, `run_classification` (chạy 1 kịch bản, mặc định K1: tỉ lệ × dạng dữ liệu × seed → dò lưới → ghi `results/results_<model>.csv`). Móc mở rộng của `run_classification`: `sampler` (factory(seed), vd SMOTENC cho B2), `sampler_stage` ("raw" trước preprocessor, mặc định | "processed" sau scaler, trước PCA/model), `pipeline_factory` (callable(est, data_form, cfg, seed) → Pipeline, cho FAMD-11/không SEX; không dùng chung với `sampler`/`sampler_stage` → ValueError), `drop_cols` (vd `("SEX",)` cho K7; cũng lọc cột đó khỏi `categorical_features` của SMOTENC), `tune_subsample` (dò lưới trên mẫu con phân tầng rồi fit lại trên toàn train; tự lấy `grid_subsample` của SVM), `scenario` (nhãn kịch bản, nằm trong khóa thay thế), `thr_source` ("val" mặc định, `val_opt_*` lạc quan | "oof", nên dùng cho bảng so sánh cuối). `balancing` là nhãn (nhãn "B2*" mà thiếu `sampler`/`pipeline_factory` → ValueError; B1 → `build_logistic(class_weight="balanced")`, B2 → `sampler`). Quy ước lưới: khóa dạng `model__<tham số>` (config dùng khóa trần, đi qua `prefix_grid`)
   balancing.py            K2 (#15): `make_smotenc(seed)` (B2, category theo tên cột, 1:1), `class_counts`, `augmentation_counts` (số mẫu trước/sau, cả từng fold), `run_balancing` (B0/B1/B2 → `results/results_balancing.csv`, scenario K2)
   metrics.py              hàm tính metric, ghi results (`log_result`) và gộp các file kết quả (`load_results`)
-  score_reg.py            mục 2.4(c): hồi quy trên score
+  score_reg.py            mục 2.4(c) (xong, #23): `make_score_target`, `fit_regressors` (Ridge, K-NN), `run_score_regression` (→ `results/results_score_reg.csv`); score từ bộ phân loại 33 chiều học trên train, chỉ đầu vào hồi quy đổi 33/11 chiều; SVM tạm dùng `SVC` trong file này, chuyển sang `models.build_svm_rbf` khi #20 merge
   two_stage.py            mô-đun mở rộng 2 tầng (tùy chọn)
-notebooks/                01_preprocess, 02_eda, 02_reduce, 02c_compare_reduce, 03_naive_bayes, 03_logistic, 03b_balancing, 04_cluster ... 06_two_stage, mỗi notebook gọi hàm trong src/
+notebooks/                01_preprocess, 02_eda, 02_reduce, 02c_compare_reduce, 03_naive_bayes, 03_logistic, 03b_balancing, 04_cluster, 05_score_reg ... 06_two_stage, mỗi notebook gọi hàm trong src/
 results/
   results_<model>.csv     mỗi mô hình một file (tránh xung đột git); mỗi lần chạy 1 dòng (src/metrics.log_result): các trường định danh (kể cả `scenario`)
                           + `timestamp`, `params` (JSON), `train_<metric>`, `val_<metric>`;
                           cột mới tự được thêm
-  figures/                hình cho báo cáo (7 hình EDA do src/eda.py sinh ra, xem mục "Vẽ lại hình EDA"; 10 hình PCA/FAMD `pca_*.png`, `famd_*.png` do `notebooks/02_reduce.ipynb` sinh ra; 3 hình `tsne_*.png` và bảng `results/reduce_compare.csv` do `notebooks/02c_compare_reduce.ipynb` sinh ra; 6 hình `cluster_*.png` do `notebooks/04_cluster.ipynb` sinh ra; `nb_validation_curve.png`, `nb_learning_curve.png` do `notebooks/03_naive_bayes.ipynb` sinh ra; `logistic_validation_curve.png`, `logistic_learning_curve.png` do `notebooks/03_logistic.ipynb` sinh ra; `balancing_pr_auc_f1.png`, `balancing_precision_recall.png` do `notebooks/03b_balancing.ipynb` sinh ra)
+  figures/                hình cho báo cáo (7 hình EDA do src/eda.py sinh ra, xem mục "Vẽ lại hình EDA"; 10 hình PCA/FAMD `pca_*.png`, `famd_*.png` do `notebooks/02_reduce.ipynb` sinh ra; 3 hình `tsne_*.png` và bảng `results/reduce_compare.csv` do `notebooks/02c_compare_reduce.ipynb` sinh ra; 6 hình `cluster_*.png` do `notebooks/04_cluster.ipynb` sinh ra; `nb_validation_curve.png`, `nb_learning_curve.png` do `notebooks/03_naive_bayes.ipynb` sinh ra; `logistic_validation_curve.png`, `logistic_learning_curve.png` do `notebooks/03_logistic.ipynb` sinh ra; `balancing_pr_auc_f1.png`, `balancing_precision_recall.png` do `notebooks/03b_balancing.ipynb` sinh ra; `score_reg_r2_bar.png`, `score_reg_pred_vs_actual.png` do `notebooks/05_score_reg.ipynb` sinh ra)
 scripts/create_issues.sh  tạo label, milestone và issue trên GitHub
 tests/                    pytest cho hàm dùng chung trong src/ (dữ liệu giả lập)
 .github/workflows/        CI: chạy pytest mỗi lần push / pull request
@@ -136,9 +136,9 @@ Mỗi file `.npz` có `train_idx`, `val_idx` là **nhãn index** của `y` (khô
 ### Ghép kịch bản với notebook
 
 Chạy từng kịch bản bằng notebook tương ứng trong `notebooks/`.
-Hiện đã có `01_preprocess`, `02_eda`, `02_reduce` (PCA, FAMD), `02c_compare_reduce` (so sánh PCA–FAMD, t-SNE), `03_naive_bayes` (K1 cho Naive Bayes, #13), `03_logistic` (K1 cho Logistic, #14), `03b_balancing` (K2, #15) và `04_cluster`; các notebook còn lại **CHƯA ĐƯỢC TẠO**.
+Hiện đã có `01_preprocess`, `02_eda`, `02_reduce` (PCA, FAMD), `02c_compare_reduce` (so sánh PCA–FAMD, t-SNE), `03_naive_bayes` (K1 cho Naive Bayes, #13), `03_logistic` (K1 cho Logistic, #14), `03b_balancing` (K2, #15), `04_cluster` và `05_score_reg` (K5, #23); các notebook còn lại **CHƯA ĐƯỢC TẠO**.
 Tên `01_preprocess` và `06_two_stage` lấy từ kế hoạch; tên `02_eda`, `02_reduce`, `02c_compare_reduce`,
-`03_classify`, `03b_balancing`, `04_cluster`, `05_score_reg` là tên đề xuất, nhóm chốt lại
+`03_classify`, `04_cluster` là tên đề xuất, nhóm chốt lại
 (`02_reduce` đang trùng số với `02_eda`).
 
 | Notebook | Nội dung |
@@ -152,7 +152,7 @@ Tên `01_preprocess` và `06_two_stage` lấy từ kế hoạch; tên `02_eda`, 
 | `03_classify` | K1, K1b (mục 2.4b), K2, K3, K4, K7 |
 | `03b_balancing` | K2 (#15): B0/B1/B2 ở 7:3 × 5 seed, Logistic (B0/B1/B2) và Naive Bayes (B0/B2; B1 không áp dụng), SVM thêm khi #20 xong. Số mẫu trước/sau SMOTENC, bảng mean ± std, 2 hình `balancing_*`; kết luận: giữ **B0** (không B nào vượt rõ B0 về PR-AUC (hòa ở Logistic 33 chiều, chọn B0 vì đơn giản và nhanh hơn)) |
 | `04_cluster` | K6 (xong, 6 hình `cluster_*`; lưu mô hình vào `data/models/`) |
-| `05_score_reg` | K5 |
+| `05_score_reg` | K5 (xong, #23): đọc `results/results_score_reg.csv` (120 lượt; chạy lại bằng `run_score_regression`, khoảng 20 phút), bảng mean ± std, 2 hình `score_reg_*`, fit lại 1 cấu hình (7:3, seed 0) để vẽ predicted-vs-actual, đối chiếu bảng dự kiến plan 4.5 |
 | `06_two_stage` | K8 |
 
 ### Chạy K1 cho một mô hình

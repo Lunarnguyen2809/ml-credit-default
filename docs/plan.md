@@ -323,7 +323,7 @@ Mọi thí nghiệm dùng chung một pipeline, cùng phân hoạch dữ liệu 
 - [ ] GMM, K-Means fit trên train; validation chỉ predict / predict_proba
 - [ ] Dò siêu tham số chỉ bằng CV trong train
 - [ ] Ngưỡng quyết định chọn trên validation, không chọn trên test
-- [ ] Mô hình tạo score ở 2.4(c) chỉ huấn luyện trên train
+- [x] Mô hình tạo score ở 2.4(c) chỉ huấn luyện trên train
 - [ ] Số chiều 1/3 tính theo số chiều sau mã hóa
 - [x] SMOTENC chỉ chạy trên train, bên trong từng fold CV; validation giữ nguyên (#15: `src/balancing.py`, test trong `tests/test_balancing.py`)
 - [ ] Số chiều 1/3 tính lại sau khi thêm đặc trưng dẫn xuất (33 → 11)
