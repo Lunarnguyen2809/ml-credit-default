@@ -19,6 +19,7 @@ Quy ước thiết kế (docs/plan.md 4.5):
   K-NN đoán lại train thì chính mẫu đó nằm trong hàng xóm nên R² train của K-NN lạc quan; so sánh bằng R² validation.
 """
 import json
+import os
 import time
 from pathlib import Path
 
@@ -160,14 +161,12 @@ def run_score_regression(cfg, df, splits, sources=SCORE_SOURCES, data_forms=DATA
 
     `df`: dữ liệu sau add_derived_features (có cột nhãn TARGET); `splits`: kết quả make_splits (nhãn index, `.loc`).
     Song song hóa theo (tỉ lệ, seed) bằng joblib (`n_jobs`); mỗi tác vụ chạy tuần tự bên trong.
-    Ghi `results/results_score_reg.csv` (ghi mới, xóa file cũ). Trả về DataFrame các dòng đã ghi.
+    Ghi `results/results_score_reg.csv` (ghi mới qua file tạm rồi thay nguyên tử). Trả về DataFrame các dòng đã ghi.
     """
     X, y = df.drop(columns=TARGET), df[TARGET]
     ratios = list(ratios) if ratios is not None else list(dict.fromkeys(r for r, _ in splits))
     seeds = list(seeds) if seeds is not None else list(dict.fromkeys(s for _, s in splits))
     path = Path(path) if path is not None else RESULTS_PATH
-    if path.exists():
-        path.unlink()
     tasks = []
     for ratio in ratios:
         for seed in seeds:
@@ -176,6 +175,14 @@ def run_score_regression(cfg, df, splits, sources=SCORE_SOURCES, data_forms=DATA
     out = Parallel(n_jobs=n_jobs, verbose=10 if verbose else 0)(
         delayed(_run_one)(ra, se, cfg, a, b, c, d, sources, data_forms, logistic_csv, 1) for ra, se, a, b, c, d in tasks)
     rows = [r for chunk in out for r in chunk]
-    for r in rows:
-        log_result(r, path)
+    tmp = path.with_name(path.name + ".tmp")  # ghi file tạm cùng thư mục rồi thay nguyên tử: lượt chạy hỏng không mất CSV cũ
+    if tmp.exists():
+        tmp.unlink()
+    try:
+        for r in rows:
+            log_result(r, tmp)
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
     return pd.DataFrame(rows)

@@ -57,3 +57,37 @@ def test_ridge_recovers_linear_logit():
     assert by["knn"]["params"]["n_neighbors"] in CFG["score_regression"]["knn_k"]
     for r in rows:
         assert set(r["val"]) == {"r2", "rmse", "mae"} and r["data_form"] == "full"
+
+
+def test_logistic_params_picks_exact_row_and_signals_fallback(tmp_path, monkeypatch):
+    import json
+
+    import src.score_reg as sr
+
+    base = dict(model="logistic", ratio="7:3", data_form="full", balancing="B0_none", derived=True, seed=0, scenario="K1")
+    rows = [
+        {**base, "params": json.dumps({"C": 1})},                          # trùng khớp (đích)
+        {**base, "ratio": "8:2", "params": json.dumps({"C": 2})},
+        {**base, "seed": 1, "params": json.dumps({"C": 3})},
+        {**base, "data_form": "pca", "params": json.dumps({"C": 4})},
+        {**base, "scenario": "K2", "params": json.dumps({"C": 5})},
+        {**base, "balancing": "B1_smote", "params": json.dumps({"C": 6})},
+        {**base, "derived": False, "params": json.dumps({"C": 7})},
+        {**base, "model": "naive_bayes", "params": json.dumps({"C": 8})},
+    ]
+    csv = tmp_path / "results_logistic.csv"
+    pd.DataFrame(rows).to_csv(csv, index=False)
+    assert sr._logistic_params(csv, "7:3", 0, {"use_derived": True}, None, None) == ({"C": 1}, "csv")
+
+    # thiếu dòng khớp / thiếu file -> dò lại ("retune"), không đọc nhầm dòng khác
+    monkeypatch.setattr(sr, "build_pipeline", lambda *a, **k: None)
+    monkeypatch.setattr(sr, "build_logistic", lambda *a, **k: None)
+    monkeypatch.setattr(sr, "prefix_grid", lambda g: g)
+
+    class FakeSearch:
+        best_params_ = {"model__C": 99}
+
+    monkeypatch.setattr(sr, "tune", lambda *a, **k: FakeSearch())
+    cfg = {"use_derived": True, "grids": {"logistic": {}}}
+    assert sr._logistic_params(csv, "6:4", 0, cfg, None, None) == ({"C": 99}, "retune")
+    assert sr._logistic_params(tmp_path / "none.csv", "7:3", 0, cfg, None, None) == ({"C": 99}, "retune")

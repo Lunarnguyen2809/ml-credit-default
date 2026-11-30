@@ -138,7 +138,7 @@ Mỗi file `.npz` có `train_idx`, `val_idx` là **nhãn index** của `y` (khô
 Chạy từng kịch bản bằng notebook tương ứng trong `notebooks/`.
 Hiện đã có `01_preprocess`, `02_eda`, `02_reduce` (PCA, FAMD), `02c_compare_reduce` (so sánh PCA–FAMD, t-SNE), `03_naive_bayes` (K1 cho Naive Bayes, #13), `03_logistic` (K1 cho Logistic, #14), `03b_balancing` (K2, #15), `04_cluster` và `05_score_reg` (K5, #23); các notebook còn lại **CHƯA ĐƯỢC TẠO**.
 Tên `01_preprocess` và `06_two_stage` lấy từ kế hoạch; tên `02_eda`, `02_reduce`, `02c_compare_reduce`,
-`03_classify`, `03b_balancing`, `04_cluster`, `05_score_reg` là tên đề xuất, nhóm chốt lại
+`03_classify`, `04_cluster` là tên đề xuất, nhóm chốt lại
 (`02_reduce` đang trùng số với `02_eda`).
 
 | Notebook | Nội dung |

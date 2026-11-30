@@ -34,10 +34,10 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | 9 | 1 | Hàm metric chung và results.csv | synaamin | đóng | #31 |
 | 10 | 2 | PCA | Bích | đóng | #36 |
 | 11 | 2 | FAMD | Bích | đóng | #36 |
-| 12 | 2 | So sánh PCA và FAMD, thêm t-SNE | synaamin | mở | #40 (mở) |
+| 12 | 2 | So sánh PCA và FAMD, thêm t-SNE | synaamin | đóng | #40 (đã merge) |
 | 13 | 3 | Naive Bayes | Bích | đóng | #38 |
 | 14 | 3 | Logistic Regression | synaamin | đóng | #44 (đã merge) |
-| 15 | 3 | So sánh tăng cường dữ liệu B0/B1/B2 | synaamin | mở | #45 (mở) |
+| 15 | 3 | So sánh tăng cường dữ liệu B0/B1/B2 | synaamin | mở (chờ SVM #20) | #45 (đã merge) |
 | 16 | 3 | So sánh có và không có đặc trưng dẫn xuất | Quỳnh Anh | mở | #42 (mở) |
 | 17 | 4 | Báo cáo giữa kỳ | Quỳnh Anh | mở | - |
 | 18 | 4 | Slide giữa kỳ | Quỳnh Anh | mở | - |
@@ -45,7 +45,7 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | 20 | 5 | SVM RBF | Quỳnh Anh | mở | - |
 | 21 | 5 | Phân cụm GMM và K-Means | Bích | đóng | #39 |
 | 22 | 5 | Mục 2.4(b): dự đoán so với thực tế | Quỳnh Anh | mở | - |
-| 23 | 5 | Mục 2.4(c): hồi quy trên score | synaamin | PR (mở) | #46 (mở) |
+| 23 | 5 | Mục 2.4(c): hồi quy trên score | synaamin | mở | #46 (mở) |
 | 24 | 5 | Phân loại đối chứng bằng FAMD | Quỳnh Anh | mở | - |
 | 25 | 5 | Đánh giá công bằng | Quỳnh Anh | mở | - |
 | 26 | 6 | Cổng kiểm tra tương tác (LRT) | synaamin | mở | - |
