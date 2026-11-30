@@ -36,7 +36,7 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | 11 | 2 | FAMD | Bích | đóng | #36 |
 | 12 | 2 | So sánh PCA và FAMD, thêm t-SNE | synaamin | mở | #40 (mở) |
 | 13 | 3 | Naive Bayes | Bích | đóng | #38 |
-| 14 | 3 | Logistic Regression | synaamin | mở | - |
+| 14 | 3 | Logistic Regression | synaamin | mở | #44 (mở) |
 | 15 | 3 | So sánh tăng cường dữ liệu B0/B1/B2 | synaamin | mở | - |
 | 16 | 3 | So sánh có và không có đặc trưng dẫn xuất | Quỳnh Anh | mở | #42 (mở) |
 | 17 | 4 | Báo cáo giữa kỳ | Quỳnh Anh | mở | - |

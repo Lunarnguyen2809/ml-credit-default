@@ -1,7 +1,7 @@
 numpy>=1.26
 pandas>=2.1
 scipy>=1.11
-scikit-learn>=1.4
+scikit-learn>=1.4,<1.10
 imbalanced-learn>=0.12
 prince>=0.13
 xlrd>=2.0
