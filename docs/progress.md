@@ -45,7 +45,7 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | 20 | 5 | SVM RBF | Quỳnh Anh | mở | - |
 | 21 | 5 | Phân cụm GMM và K-Means | Bích | đóng | #39 |
 | 22 | 5 | Mục 2.4(b): dự đoán so với thực tế | Quỳnh Anh | mở | - |
-| 23 | 5 | Mục 2.4(c): hồi quy trên score | synaamin | mở | - |
+| 23 | 5 | Mục 2.4(c): hồi quy trên score | synaamin | PR (mở) | #46 (mở) |
 | 24 | 5 | Phân loại đối chứng bằng FAMD | Quỳnh Anh | mở | - |
 | 25 | 5 | Đánh giá công bằng | Quỳnh Anh | mở | - |
 | 26 | 6 | Cổng kiểm tra tương tác (LRT) | synaamin | mở | - |
