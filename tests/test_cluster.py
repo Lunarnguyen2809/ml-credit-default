@@ -55,7 +55,7 @@ def test_choose_k_stable_chon_dung_k_that(stab):
     assert choose_k_stable(stab["summary"]) == 4
 
 
-def test_choose_k_stable_khong_tra_ve_k_lon_nhat_va_loai_k_nho_nhat():
+def test_choose_k_stable_bic_nho_nhat_trong_k_on_dinh_va_loai_k_nho_nhat():
     s = pd.DataFrame(
         {"bic_mean": [100.0, 90.0, 80.0, 70.0], "ari_mean": [1.0, 0.95, 0.9, 0.95]},
         index=pd.Index([2, 3, 4, 5], name="k"),
@@ -160,12 +160,17 @@ def test_gmm_degeneracy_do_thuan_khiet_va_pay_all0():
 
 
 def test_gmm_degeneracy_mapping_doi_index():
-    Z, _ = blobs(60, centers=CENTERS[:2])
+    rng = np.random.default_rng(0)  # 2 cụm khác kích thước và khác độ rộng để mapping bị bỏ qua thì test fail
+    Z = np.vstack([rng.normal(0, 1, (60, 2)), np.array([12.0, 0.0]) + rng.normal(0, 2, (90, 2))])
     gm = fit_gmm(Z, 2, seed=0, n_init=2)
     d = gmm_degeneracy(gm, Z, mapping={0: 1, 1: 0})
     assert list(d.index) == [0, 1]
     base = gmm_degeneracy(gm, Z)
-    assert d.loc[1, "size"] == base.loc[0, "size"]
+    assert sorted(base["size"]) == [60, 90]
+    for new, old in ((1, 0), (0, 1)):
+        assert d.loc[new, "size"] == base.loc[old, "size"]
+        assert d.loc[new, "logdet"] == pytest.approx(base.loc[old, "logdet"])
+    assert d.loc[0, "size"] != d.loc[1, "size"]
 
 
 # ------------------------------------------------------------------ chỉ số khác
