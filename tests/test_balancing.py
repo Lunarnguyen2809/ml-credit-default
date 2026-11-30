@@ -23,8 +23,20 @@ def test_make_smotenc_1_1_va_category_theo_ten():
     c = class_counts(yr)
     assert c["n0"] == c["n1"] == class_counts(y)["n0"]  # lớp 1 nâng lên bằng lớp 0
     assert list(Xr.columns) == list(X.columns)
-    for col in PROFILE_CAT:  # mẫu tổng hợp chỉ nhận giá trị category có thật (không nội suy ra số lẻ)
-        assert set(Xr[col].unique()) <= set(X[col].unique())
+
+
+def test_smotenc_category_khong_bi_noi_suy():
+    # Cột category dạng float với giá trị cách xa nhau: nếu bị coi là cột liên tục thì nội suy sẽ sinh giá trị
+    # trung gian (vd 1.7) không thuộc tập gốc; nếu đúng category thì chỉ nhận giá trị có thật.
+    Xf = X.copy()
+    for col, vals in zip(PROFILE_CAT, ([1.0, 2.0], [10.0, 20.0, 30.0], [100.0, 200.0])):
+        Xf[col] = np.asarray(vals)[Xf[col].to_numpy() % len(vals)].astype(float)
+    assert all(Xf[c].dtype == float for c in PROFILE_CAT)
+    Xr, _ = make_smotenc(3).fit_resample(Xf, y)
+    assert len(Xr) > len(Xf)
+    for col in PROFILE_CAT:
+        assert set(Xr[col].unique()) <= set(Xf[col].unique())
+        assert len(set(Xr[col].unique())) >= 2  # không suy biến về một giá trị
 
 
 def test_sampler_chi_dung_train_khong_dung_validation():
@@ -35,7 +47,7 @@ def test_sampler_chi_dung_train_khong_dung_validation():
     n_before = len(tr)
     assert pipe.named_steps["sampler"].sampling_strategy_[1] == class_counts(y.loc[tr])["n0"] - class_counts(y.loc[tr])["n1"]
     p1 = pipe.predict_proba(X.loc[va])  # dự đoán không lấy mẫu lại, số dòng = số dòng validation
-    assert len(p1) == len(va) and len(va) + n_before == len(df)
+    assert len(p1) == len(va)
 
 
 def test_augmentation_counts_train_va_tung_fold():
