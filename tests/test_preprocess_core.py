@@ -1,0 +1,150 @@
+"""Test clean / signed_log / build_preprocessor (mục 2.2, 4.1, 6.3). Dữ liệu giả lập."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.data import MONEY_COLS
+from src.preprocess import add_derived_features, build_preprocessor, clean, signed_log
+
+from conftest import make_credit
+
+
+# ------------------------------------------------------------------ clean
+
+def test_clean_gop_education_va_marriage():
+    df = make_credit(8)
+    df["EDUCATION"] = [0, 1, 2, 3, 4, 5, 6, 2]
+    df["MARRIAGE"] = [0, 1, 2, 3, 0, 1, 2, 3]
+    df["AGE"] = np.arange(8) + 30  # tránh trùng
+    out = clean(df)
+    assert out["EDUCATION"].tolist() == [4, 1, 2, 3, 4, 4, 4, 2]
+    assert out["MARRIAGE"].tolist() == [3, 1, 2, 3, 3, 1, 2, 3]
+
+
+def test_clean_loai_trung_giu_ban_dau_va_giu_nhan_index():
+    df = make_credit(6)
+    df.loc[3] = df.loc[1]  # dòng 3 trùng hoàn toàn dòng 1
+    out = clean(df)
+    assert len(out) == 5
+    assert list(out.index) == [0, 1, 2, 4, 5]  # không reset index, giữ bản đầu (1)
+
+
+def test_clean_gop_nhan_roi_moi_loai_trung():
+    # hai dòng chỉ khác EDUCATION 5 vs 6 -> sau gộp thành 4 thì trùng -> bị loại
+    df = make_credit(3)
+    df.loc[1] = df.loc[0]
+    df.loc[0, "EDUCATION"], df.loc[1, "EDUCATION"] = 5, 6
+    out = clean(df)
+    assert len(out) == 2 and list(out.index) == [0, 2]
+
+
+def test_clean_khong_sua_input_va_luy_dang():
+    df = make_credit(50)
+    df.loc[0, "EDUCATION"] = 5
+    df.loc[1, "MARRIAGE"] = 0
+    goc = df.copy()
+    out = clean(df)
+    pd.testing.assert_frame_equal(df, goc)
+    pd.testing.assert_frame_equal(clean(out), out)
+
+
+# ------------------------------------------------------------------ signed_log
+
+def test_signed_log_gia_tri_tay_va_dau():
+    assert signed_log(0.0) == 0.0
+    assert signed_log(np.e - 1) == pytest.approx(1.0)
+    assert signed_log(-(np.e - 1)) == pytest.approx(-1.0)  # hàm lẻ
+
+
+def test_signed_log_don_dieu_tang_ke_ca_am():
+    x = np.linspace(-1e6, 1e6, 2001)
+    y = signed_log(x)
+    assert np.all(np.diff(y) > 0)
+    assert np.all(np.isfinite(y))
+
+
+# ------------------------------------------------------------------ build_preprocessor
+
+def prep_df(n=200, seed=0):
+    return add_derived_features(clean(make_credit(n, seed)))
+
+
+def feature_names(pre):
+    return list(pre.named_steps["columns"].get_feature_names_out())
+
+
+@pytest.mark.parametrize("use_derived,dim", [(True, 33), (False, 29)])
+def test_preprocessor_so_chieu_dau_ra(use_derived, dim):
+    df = prep_df()
+    X = build_preprocessor(use_derived).fit_transform(df)
+    assert X.shape == (len(df), dim)
+    assert np.isfinite(X).all()
+
+
+def test_preprocessor_khong_derived_khong_can_cot_dan_xuat():
+    df = clean(make_credit(100))  # chưa add_derived_features
+    X = build_preprocessor(use_derived=False).fit_transform(df)
+    assert X.shape[1] == 29
+
+
+def test_preprocessor_ten_cot_va_thu_tu():
+    pre = build_preprocessor().fit(prep_df())
+    names = feature_names(pre)
+    assert len(names) == 33 and len(set(names)) == 33
+    assert names[:9] == ["SEX_1", "SEX_2", "EDUCATION_1", "EDUCATION_2", "EDUCATION_3", "EDUCATION_4",
+                         "MARRIAGE_1", "MARRIAGE_2", "MARRIAGE_3"]
+    assert names[9:22] == MONEY_COLS
+    assert names[-4:] == ["UTIL_RATIO", "PAY_RATIO", "N_LATE", "LATE_TREND"]
+
+
+def test_preprocessor_train_trung_binh_0_do_lech_1():
+    X = build_preprocessor().fit_transform(prep_df())
+    np.testing.assert_allclose(X.mean(axis=0), 0, atol=1e-8)
+    np.testing.assert_allclose(X.std(axis=0), 1, atol=1e-8)
+
+
+def test_preprocessor_doi_val_khong_doi_tham_so_va_train():
+    tr, va = prep_df(200, 0), prep_df(80, 1)
+    va2 = va.copy()
+    va2["BILL_AMT1"] += 1e7
+    va2["AGE"] += 50
+    p1, p2 = build_preprocessor().fit(tr), build_preprocessor().fit(tr)
+    p2.transform(va2)  # val chỉ transform
+    np.testing.assert_allclose(p1.named_steps["scaler"].mean_, p2.named_steps["scaler"].mean_)
+    np.testing.assert_allclose(p1.named_steps["scaler"].scale_, p2.named_steps["scaler"].scale_)
+    np.testing.assert_allclose(p1.transform(tr), p2.transform(tr))
+
+
+def test_preprocessor_val_dung_thong_ke_train_khong_phai_val():
+    tr, va = prep_df(200, 0), prep_df(150, 1)
+    va["LIMIT_BAL"] = va["LIMIT_BAL"] * 5  # lệch hẳn so với train
+    pre = build_preprocessor().fit(tr)
+    Xv = pre.transform(va)
+    assert not np.allclose(Xv, build_preprocessor().fit_transform(va))
+    # tính tay cột LIMIT_BAL: (signed_log(x) - mean_train) / std_train
+    j = feature_names(pre).index("LIMIT_BAL")
+    s = signed_log(tr["LIMIT_BAL"].to_numpy())
+    expect = (signed_log(va["LIMIT_BAL"].to_numpy()) - s.mean()) / s.std()
+    np.testing.assert_allclose(Xv[:, j], expect)
+    assert Xv[:, j].mean() > 0.5  # val không có trung bình 0
+
+
+def test_preprocessor_log_don_dieu_cho_cot_tien_ke_ca_am():
+    df = prep_df(100)
+    df["BILL_AMT1"] = np.linspace(-1e5, 1e6, len(df))
+    pre = build_preprocessor().fit(df)
+    x = pre.transform(df)[:, feature_names(pre).index("BILL_AMT1")]
+    assert np.all(np.diff(x) > 0)  # tăng chặt theo giá trị gốc, gồm đoạn âm
+    assert np.isfinite(x).all()
+
+
+def test_preprocessor_nhan_la_o_val_thanh_vector_0_khong_loi():
+    tr, va = prep_df(120, 0), prep_df(30, 1)
+    va["EDUCATION"] = 9  # mức chưa gặp ở train
+    pre = build_preprocessor().fit(tr)
+    X = pre.transform(va)
+    assert np.isfinite(X).all()
+    cols = [i for i, n in enumerate(feature_names(pre)) if n.startswith("EDUCATION_")]
+    sc = pre.named_steps["scaler"]
+    # one-hot toàn 0 rồi chuẩn hóa: (0 - mean) / scale
+    np.testing.assert_allclose(X[:, cols], np.tile(-sc.mean_[cols] / sc.scale_[cols], (len(va), 1)))

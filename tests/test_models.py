@@ -1,7 +1,11 @@
 """Test cho src/models.py – dữ liệu giả lập, ghi file chỉ vào tmp_path, không cần data/raw."""
+import warnings
+
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.base import clone
+from sklearn.exceptions import ConvergenceWarning
 from imblearn.over_sampling import RandomOverSampler, SMOTENC
 from sklearn.decomposition import PCA
 from sklearn.linear_model import LogisticRegression
@@ -427,3 +431,25 @@ def test_run_classification_logistic_b1_class_weight_qua_make_model(df, splits, 
     b0 = run(df, splits, tmp_path / "r0.csv", model_name="logistic", make_model=build_logistic,
              grid=LOGIT_GRID, seeds=[0])
     assert out["val"].iloc[0]["recall"] >= b0["val"].iloc[0]["recall"]
+
+
+def test_build_logistic_van_phat_convergence_warning_va_khong_phat_futurewarning_penalty():
+    rng = np.random.default_rng(2)
+    X = rng.normal(size=(200, 4))
+    y = (X[:, 0] + rng.normal(size=200) > 0).astype(int)
+    with pytest.warns(ConvergenceWarning):
+        build_logistic({"max_iter": 1}).fit(X, y)
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        build_logistic({"penalty": "l1", "C": 0.5}).fit(X, y)
+    assert not [x for x in w if issubclass(x.category, FutureWarning) and "penalty" in str(x.message)]
+
+
+def test_build_logistic_clone_set_params_giu_penalty_va_c():
+    rng = np.random.default_rng(3)
+    X = rng.normal(size=(200, 4))
+    y = (X[:, 0] + rng.normal(size=200) > 0).astype(int)
+    m = clone(build_logistic({"penalty": "l1", "C": 0.1}))
+    assert m.get_params()["penalty"] == "l1" and m.get_params()["C"] == 0.1
+    m2 = clone(m.set_params(penalty="l2", C=10))
+    assert (m2.penalty, m2.C) == ("l2", 10) and m2.fit(X, y).predict_proba(X).shape == (200, 2)
