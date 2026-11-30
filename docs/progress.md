@@ -1,6 +1,6 @@
 # Tiến trình và ghi chú chung
 
-Cập nhật lần cuối 2026-11-17. Trạng thái thật xem GitHub (issue, PR, milestone); file này chỉ là bản tóm tắt cho cả nhóm.
+Cập nhật lần cuối 2026-11-30. Trạng thái thật xem GitHub (issue, PR, milestone); file này chỉ là bản tóm tắt cho cả nhóm.
 
 ## 1. Các đợt
 
@@ -29,13 +29,13 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | 4 | 1 | Làm sạch dữ liệu | Bích | đóng | #32 |
 | 5 | 1 | Trích xuất 4 đặc trưng dẫn xuất | synaamin | đóng | #31 |
 | 6 | 1 | Chia dữ liệu 3 tỉ lệ × 5 seed | synaamin | đóng | #31 |
-| 7 | 1 | Pipeline mã hóa, log và scale | Quỳnh Anh | đóng | #35 (thay #34, chưa đóng) |
+| 7 | 1 | Pipeline mã hóa, log và scale | Quỳnh Anh | đóng | #35 (thay #34, #34 chưa đóng) |
 | 8 | 1 | EDA và thống kê từng trường | Bích | đóng | #33 |
 | 9 | 1 | Hàm metric chung và results.csv | synaamin | đóng | #31 |
 | 10 | 2 | PCA | Bích | đóng | #36 |
 | 11 | 2 | FAMD | Bích | đóng | #36 |
 | 12 | 2 | So sánh PCA và FAMD, thêm t-SNE | synaamin | mở | #40 (mở) |
-| 13 | 3 | Naive Bayes | Bích | mở | #38 (mở) |
+| 13 | 3 | Naive Bayes | Bích | đóng | #38 |
 | 14 | 3 | Logistic Regression | synaamin | mở | - |
 | 15 | 3 | So sánh tăng cường dữ liệu B0/B1/B2 | synaamin | mở | - |
 | 16 | 3 | So sánh có và không có đặc trưng dẫn xuất | Quỳnh Anh | mở | - |
@@ -61,18 +61,19 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 - Mỗi PR thêm hàm dùng chung vào `src/` thì thêm test trong `tests/` bằng dữ liệu giả; CI chạy `pytest`.
 - `data/` bị gitignore: mỗi người tự sinh lại splits sau khi `clean` (xem README mục 4, phần phân hoạch train/validation).
 - Nên chạy notebook bằng kernel của venv repo (cần `imblearn` và các gói trong `requirements.txt`), kernel Python hệ thống có thể thiếu gói.
-- Kết quả thí nghiệm ghi bằng `src/metrics.log_result` vào `results/results.csv` (mỗi lần chạy 1 dòng). Ghi chú: PR #38 (#13) đang đề xuất thêm hàm chạy phân loại dùng chung; nếu đổi cách ghi kết quả (vd. file riêng theo mô hình) thì cập nhật dòng này khi merge.
-- Ngưỡng 0 cho `decision_function` (SVM); ngưỡng 0.5 mặc định cho xác suất. Ngưỡng tối ưu F1 chọn trên validation (plan.md mục 4.4, 6.2); hàm `models.choose_threshold` đang ở PR #38, chưa merge.
-- PR #38 đang kèm `plan/issue-13-naive-bayes.md`: `.gitignore` không chặn file đã add sẵn, nên gỡ bằng `git rm --cached` trước khi merge.
+- Kết quả thí nghiệm: mỗi mô hình một file `results/results_<model>.csv` (do `models.run_classification` chọn đường dẫn, ghi bằng `metrics.log_result`), gộp lại bằng `metrics.load_results()`.
+- Ngưỡng: 0 cho `decision_function` (SVM), 0,5 cho xác suất (NB, Logistic), xem `models.score_function`. Ngưỡng tối ưu F1 chọn bằng `models.choose_threshold` (plan.md mục 4.4, 6.2); bảng so sánh cuối nên dùng `thr_source="oof"` (xem Naive Bayes bên dưới).
+- PR sửa code dùng chung (`preprocess.py`, `data.py`, `metrics.py`, `models.py`) chờ 1 approve hoặc 24 giờ; PR chỉ đụng module của mình thì tự kiểm tra rồi merge.
 - Fit mọi bước (scaler, PCA, FAMD, GMM) trên train, validation chỉ transform.
 
 ### Quyết định và lưu ý từ các issue đã xong
-- (#3, #4, Bích) `clean`: EDUCATION {0,5,6} gộp vào 4, MARRIAGE 0 gộp vào 3, loại bản ghi trùng hoàn toàn; trả bản sao, không sửa đầu vào. Cột `PAY_0` đổi thành `PAY_1`, bỏ `ID`, nhãn tên `default`.
-- (#8, Bích) Histogram trước/sau chuẩn hóa trong EDA dùng `signed_log` + `StandardScaler` fit trên toàn bộ chỉ để mô tả; không dùng cho huấn luyện.
-- (#10, #11, Bích) Giảm chiều: PCA chạy trên 33 chiều từ `build_preprocessor`; FAMD (prince) chạy trên dữ liệu hỗn hợp chưa one-hot, cột tiền qua `signed_log` để so sánh công bằng với PCA. `famd_transform` phải dùng thống kê của train.
-- (#21, Bích) GMM dễ suy biến (thành phần co về không gian con one-hot / PAY = 0, k = 9, 10 phụ thuộc khởi tạo). Cách xử lý: `reg_covar` 1e-2, `n_init` 5 dùng chung cho chọn k và fit cuối, chọn k theo độ ổn định giữa 5 seed (`k_stability`, `choose_k_stable`), kiểm tra bằng `gmm_degeneracy`, `apply_mapping` cho validation. Mô-đun 2 tầng fit GMM riêng trên khối A, chỉ dùng lại hàm.
+- (#3, #4, Bích) `clean`: EDUCATION {0,5,6} gộp vào 4, MARRIAGE 0 gộp vào 3, gộp nhãn trước rồi mới loại trùng (35 dòng, còn 29 965; số trùng trước và sau gộp đều là 35); `clean()` không reset index nên split lưu nhãn `.index` và truy cập bằng `.loc`, không dùng `.iloc`; sao kê âm (`BILL_AMT < 0`) chỉ đếm, không loại; trả bản sao, không sửa đầu vào. Cột `PAY_0` đổi thành `PAY_1`, bỏ `ID`, nhãn tên `default`.
+- (#8, Bích) Histogram trước/sau chuẩn hóa trong EDA dùng bản tạm `signed_log` + `StandardScaler` fit trên toàn bộ, chỉ để mô tả, không dùng cho huấn luyện (có `TODO(#7)` trong `src/eda.py`: đổi sang `build_preprocessor` của #7).
+- (#10, #11, Bích) Giảm chiều: PCA chạy trên 33 chiều từ `build_preprocessor`; FAMD (prince) chạy trên dữ liệu hỗn hợp chưa one-hot, cột tiền qua `signed_log` để so sánh công bằng với PCA. FAMD phải ép cột số sang float (prince coi cột int là category). `famd_transform` phải dùng thống kê của train.
+- (#21, Bích) GMM dễ suy biến (thành phần co về không gian con one-hot / PAY = 0, k = 9, 10 phụ thuộc khởi tạo). Cách xử lý: `reg_covar` 1e-2, `n_init` 5 dùng chung cho chọn k và fit cuối, chọn k theo độ ổn định giữa 5 seed (`k_stability`, `choose_k_stable`, ARI trung bình giữa các seed ≥ 0,8): k = 4, không theo BIC nhỏ nhất (BIC còn giảm tới k = 10), kiểm tra bằng `gmm_degeneracy`, `apply_mapping` cho validation. GMM của #21 không dùng làm tầng 1 của mô-đun 2 tầng: tầng 1 fit GMM riêng trên khối A, chỉ dùng lại hàm.
 - (#21, Bích) Phân cụm bỏ qua nhãn; nhãn chỉ dùng để đánh giá (tỉ lệ vỡ nợ từng cụm, chi-bình phương, ARI, NMI).
 - (#8, #21, Bích) Hình lưu trong `results/figures/`, notebook chèn bằng link markdown, không nhúng base64; nhận xét theo số thật sau khi chạy.
+- (#13, Bích) Naive Bayes: lưới `var_smoothing` mở rộng tới 10 (lưới cũ tới 0,1 thì cả 30 lượt đều chọn biên 0,1). Bảng so sánh cuối dùng `thr_source="oof"` (ngưỡng F1 từ dự đoán out-of-fold, không nhìn nhãn validation); ưu tiên metric không phụ thuộc ngưỡng (PR-AUC, ROC-AUC, Brier), F1@0,5 chỉ là cột phụ.
 
 ## 4. Cách cập nhật
 
