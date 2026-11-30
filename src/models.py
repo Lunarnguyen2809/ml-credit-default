@@ -47,6 +47,10 @@ class _LogisticPenalty(LogisticRegression):
 
     sklearn >= 1.8 đánh dấu `penalty` là deprecated (thay bằng l1_ratio). Chỉ lọc đúng hai cảnh báo nói về `penalty`;
     `ConvergenceWarning` và mọi cảnh báo khác vẫn hiện nguyên.
+
+    Lưu ý: bộ lọc "Inconsistent values: penalty=" cũng sẽ che một xung đột `l1_ratio` tường minh (lưới không bao giờ
+    đặt `l1_ratio`, nên không ảnh hưởng ở đây). `warnings.catch_warnings` không an toàn luồng (thread-safe); ổn với
+    backend tiến trình loky của joblib/GridSearchCV, không dùng với backend luồng.
     """
 
     def fit(self, X, y, sample_weight=None):
