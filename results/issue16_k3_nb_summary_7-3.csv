@@ -1,0 +1,5 @@
+,val_pr_auc,val_pr_auc,val_f1,val_f1,val_balanced_accuracy,val_balanced_accuracy,val_roc_auc,val_roc_auc
+,mean,std,mean,std,mean,std,mean,std
+cfg,,,,,,,,
+no_derived_29d,0.4906,0.0072,0.2237,0.1057,0.5603,0.0377,0.7494,0.0074
+with_derived_33d,0.4959,0.008,0.3425,0.0574,0.5998,0.0243,0.7497,0.0076
