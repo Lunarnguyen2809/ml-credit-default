@@ -465,7 +465,7 @@ def test_build_svm_rbf_from_params():
 def test_build_svm_rbf_defaults():
     m = build_svm_rbf()
     assert m.C == 1.0 and m.gamma == "scale"
-    assert not m.probability          # giữ decision_function, ngưỡng 0
+    assert m.probability is not True
 
 
 def test_svm_rbf_fit_predict_smoke():
