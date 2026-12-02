@@ -351,11 +351,11 @@ Mỗi thành viên sở hữu trọn một họ mô hình từ đầu đến cu�
 | TV3 | QuynhRua | SVM RBF | #7 pipeline mã hóa/log/scale, #16 có/không đặc trưng dẫn xuất, #20 SVM, #22 mục 2.4(b), #24 phân loại đối chứng FAMD, #25 đánh giá công bằng, chủ trì tài liệu giữa kỳ #17 báo cáo, #18 slide, #19 README và kiểm tra tái lập |
 | Cả nhóm | — | — | #2, #28–#30: tài liệu; ai làm phần nào viết mục đó trong báo cáo (kể cả báo cáo giữa kỳ #17) |
 
-**Mô-đun mở rộng 2 tầng (mục 5)** – #26, #27 (label `optional`): synaamin làm riêng, ngoài phần chia đều; có thể không đưa vào báo cáo nếu không kịp hoặc không qua cổng kiểm tra. **Cập nhật 2026-12-02: nhóm quyết định bỏ, không làm #26, #27.**
+**Mô-đun mở rộng 2 tầng (mục 5)** – #26, #27 (label `optional`): **Đã bỏ (2026-12-02): nhóm quyết không làm #26, #27.**
 
 Phụ thuộc giữa người: #12 cần #10, #11 xong; #24 cần #11; #7 cần #4, #5.
 
-Hạn theo milestone GitHub (23:59 giờ VN): Đợt 1 18/11, Đợt 2 21/11, Đợt 3 24/11, Đợt 4 (tài liệu giữa kỳ) 27/11, chừa vài ngày dự phòng trước hạn tài liệu 01/12. Đợt 5, 6 (mở rộng, sau giữa kỳ) và 7 chưa đặt hạn.
+Hạn theo milestone GitHub (23:59 giờ VN): Đợt 1 18/11, Đợt 2 21/11, Đợt 3 24/11, Đợt 4 (tài liệu giữa kỳ) 27/11, chừa vài ngày dự phòng trước hạn tài liệu 01/12. Đợt 5 (hoàn thiện phần bắt buộc, sau giữa kỳ) và 7 chưa đặt hạn; Đợt 6 đã bỏ (#26/#27).
 
 ### 7.2. Tiến độ
 
@@ -368,7 +368,7 @@ Hạn theo milestone GitHub (23:59 giờ VN): Đợt 1 18/11, Đợt 2 21/11, Đ
 - **Mốc giữa kỳ:** đủ tài liệu (báo cáo, slide, code, README bản giữa kỳ), dữ liệu, tiền xử lý (gồm tăng cường và trích xuất đặc trưng), giảm chiều và trực quan hóa, 2 mô hình. Đây là đúng yêu cầu (a)–(c) của đề.
 
 - **Giai đoạn 5 – Hoàn thiện phần bắt buộc:** SVM, phân cụm, regularization, 2.4(b), 2.4(c).
-- **Giai đoạn 6 – Mở rộng:** cổng kiểm tra tương tác; nếu qua thì M1, M2, M4. Chỉ bắt đầu khi giai đoạn 5 xong (đã bỏ — #26/#27, quyết định 2026-12-02).
+- **Giai đoạn 6 – Mở rộng: đã bỏ** (#26/#27, 2026-12-02). Không làm cổng LRT hay M1/M2/M4.
 - **Giai đoạn 7 – Báo cáo và slide.**
 
 Mốc thời gian: thi giữa kỳ khoảng đầu đến giữa tháng 12/2026; thi cuối kỳ theo lịch của trường.
