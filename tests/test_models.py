@@ -16,7 +16,7 @@ from src.data import PROFILE_CAT, TARGET
 from src.metrics import load_results
 from src.models import (
     build_logistic, build_naive_bayes, build_pipeline, choose_threshold, prefix_grid,
-    run_classification, score_function,
+    run_classification, score_function, build_svm_rbf
 )
 from src.preprocess import add_derived_features, make_splits
 
@@ -453,3 +453,24 @@ def test_build_logistic_clone_set_params_giu_penalty_va_c():
     assert m.get_params()["penalty"] == "l1" and m.get_params()["C"] == 0.1
     m2 = clone(m.set_params(penalty="l2", C=10))
     assert (m2.penalty, m2.C) == ("l2", 10) and m2.fit(X, y).predict_proba(X).shape == (200, 2)
+
+
+# ---------- build_svm_rbf (#20) ----------
+def test_build_svm_rbf_from_params():
+    m = build_svm_rbf(params={"C": 2.0, "gamma": 0.01}, class_weight="balanced")
+    assert isinstance(m, SVC) and m.kernel == "rbf"
+    assert m.C == 2.0 and m.gamma == 0.01 and m.class_weight == "balanced"
+
+
+def test_build_svm_rbf_defaults():
+    m = build_svm_rbf()
+    assert m.C == 1.0 and m.gamma == "scale"
+    assert not m.probability          # giữ decision_function, ngưỡng 0
+
+
+def test_svm_rbf_fit_predict_smoke():
+    rng = np.random.default_rng(0)
+    X = rng.standard_normal((200, 10)); y = rng.integers(0, 2, 200)
+    m = build_svm_rbf(params={"C": 1.0, "gamma": "scale"}).fit(X, y)
+    assert m.decision_function(X).shape == (200,)
+    assert set(np.unique(m.predict(X))).issubset({0, 1})
