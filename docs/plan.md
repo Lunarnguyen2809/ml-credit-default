@@ -8,12 +8,12 @@
 >   - (b) Mục 4.5 và 6.3 nói "test", nhưng dự án chỉ có train/validation; code (`src/score_reg.py`) dùng validation.
 >   - (c) Repo có thêm file ngoài cây thư mục ở mục 7.4: `src/config.py`, `src/data.py`, `src/eda.py`, `src/metrics.py`, `scripts/create_issues.sh`, `requirements.txt`.
 >   - (d) Sơ đồ mục 3 gốc ghi 29 chiều / 10 chiều (trước khi thêm 4 đặc trưng dẫn xuất); bản vẽ lại dùng 33 / 11 theo mục 4.1.
->   - (e) Mục 7.1 đã cập nhật trong repo (phân công theo issue, mô-đun 2 tầng tách riêng do synaamin làm, tùy chọn; QuynhRua chủ trì tài liệu giữa kỳ #17–#19; thêm hạn theo milestone); Google Doc chưa sửa.
+>   - (e) Mục 7.1 đã cập nhật trong repo (phân công theo issue, mô-đun 2 tầng tách riêng do synaamin làm, tùy chọn (đã bỏ, #26/#27); QuynhRua chủ trì tài liệu giữa kỳ #17–#19; thêm hạn theo milestone); Google Doc chưa sửa.
 > - Hai sơ đồ (mục 3 và mục 5) bị mất khi xuất Google Doc; đã vẽ lại bằng mermaid từ hình gốc.
 
 ## 1. Tóm tắt đề tài
 
-Nhóm làm bài toán **phân loại nhị phân** (nhóm 2 của đề): dự đoán khách hàng thẻ tín dụng có vỡ nợ tháng kế tiếp hay không, trên bộ UCI *Default of Credit Card Clients* (30.000 mẫu, 23 thuộc tính). Toàn bộ phần bắt buộc 2.1–2.4 là khung chính; mô-đun 2 tầng chỉ là mục mở rộng sau giữa kỳ.
+Nhóm làm bài toán **phân loại nhị phân** (nhóm 2 của đề): dự đoán khách hàng thẻ tín dụng có vỡ nợ tháng kế tiếp hay không, trên bộ UCI *Default of Credit Card Clients* (30.000 mẫu, 23 thuộc tính). Toàn bộ phần bắt buộc 2.1–2.4 là khung chính; mô-đun 2 tầng chỉ là mục mở rộng sau giữa kỳ (đã bỏ, #26/#27).
 
 | **Hạng mục** | **Nội dung** |
 | :-: | :-: |
@@ -30,13 +30,13 @@ Nhóm làm bài toán **phân loại nhị phân** (nhóm 2 của đề): dự �
 
 1. **RQ1.** Ba họ mô hình (sinh / phân biệt tuyến tính / phân biệt phi tuyến) khác nhau thế nào trên dữ liệu gốc và dữ liệu giảm còn 1/3 số chiều, qua 3 tỉ lệ chia 8:2, 7:3, 6:4?
 2. **RQ2.** Score quyết định của Logistic và SVM cho lớp "vỡ nợ" có thể xấp xỉ được bằng mô hình hồi quy đến mức nào (mục 2.4(c))?
-3. **RQ3 (mở rộng).** Phân khúc khách hàng theo hồ sơ có cải thiện dự đoán không, và lợi ích đó có phụ thuộc năng lực của mô hình gốc không?
+3. **RQ3 (mở rộng; đã bỏ cùng mô-đun 2 tầng, #26/#27).** Phân khúc khách hàng theo hồ sơ có cải thiện dự đoán không, và lợi ích đó có phụ thuộc năng lực của mô hình gốc không?
 
 **Ngoài phạm vi:** không xây hệ thống chấm điểm tín dụng thực tế, không khuyến nghị quyết định cho vay.
 
 ## 2. Phân tích dữ liệu Taiwan Credit
 
-Bộ dữ liệu đạt mọi điều kiện của đề (≥15 thuộc tính, ≥300 mẫu, có cả số và category) và có cấu trúc khối rõ ràng, thuận cho cả phần bắt buộc lẫn mô-đun 2 tầng. Theo [trang UCI](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients), bộ có 30.000 mẫu và 23 thuộc tính; khoảng 22,1% khách hàng vỡ nợ. Mô tả cột dưới đây theo tài liệu gốc của UCI; nhóm cần đối chiếu lại khi tải file.
+Bộ dữ liệu đạt mọi điều kiện của đề (≥15 thuộc tính, ≥300 mẫu, có cả số và category) và có cấu trúc khối rõ ràng, thuận cho cả phần bắt buộc lẫn mô-đun 2 tầng (đã bỏ, #26/#27). Theo [trang UCI](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients), bộ có 30.000 mẫu và 23 thuộc tính; khoảng 22,1% khách hàng vỡ nợ. Mô tả cột dưới đây theo tài liệu gốc của UCI; nhóm cần đối chiếu lại khi tải file.
 
 ### 2.1. Cấu trúc theo khối
 
@@ -90,7 +90,7 @@ Cấu hình chính dùng dữ liệu có đặc trưng dẫn xuất. Chạy thê
 
 ## 3. Kiến trúc tổng thể
 
-Một pipeline duy nhất phục vụ mọi phần của đề; mô-đun 2 tầng không cần dữ liệu hay phân cụm riêng mà dùng lại kết quả GMM.
+Một pipeline duy nhất phục vụ mọi phần của đề; mô-đun 2 tầng (đã bỏ, #26/#27) không cần dữ liệu hay phân cụm riêng mà dùng lại kết quả GMM.
 
 ```mermaid
 ---
@@ -107,13 +107,13 @@ flowchart TD
     F --> H["Phân cụm (4.3)<br/>GMM · K-Means<br/>Màu = cụm, hình = nhãn"]
     G --> I["Đánh giá (2.4b)<br/>PR · ROC<br/>Calibration · lỗi"]
     G --> J["Hồi quy score (4.5)<br/>Logit, score SVM<br/>Ridge · K-NN"]
-    H -. "GMM trên khối A" .-> K["Mô-đun 2 tầng (mục 5)<br/>P(k | A) từ GMM khối A<br/>Sau giữa kỳ, nếu qua cổng"]
+    H -. "GMM trên khối A" .-> K["Mô-đun 2 tầng (mục 5)<br/>P(k | A) từ GMM khối A<br/>Đã bỏ (#26/#27)"]
     style K fill:#dbeafe,stroke:#2563eb
 ```
 
-*pipeline tổng thể · phần bắt buộc + mô-đun mở rộng* — *Một pipeline chung; mô-đun 2 tầng dùng lại kết quả phân cụm* (vẽ lại từ hình gốc trong Google Doc). Mọi bước có fit chỉ học trên train; validation chỉ transform hoặc predict.
+*pipeline tổng thể · phần bắt buộc + mô-đun mở rộng* — *Một pipeline chung; mô-đun 2 tầng dùng lại kết quả phân cụm* (vẽ lại từ hình gốc trong Google Doc; ô mô-đun 2 tầng đã bỏ, #26/#27). Mọi bước có fit chỉ học trên train; validation chỉ transform hoặc predict.
 
-Đọc từ trên xuống: dữ liệu đi qua làm sạch, chia, mã hóa, rồi tách thành 2 nhánh gốc và giảm chiều. Cả 2 nhánh vào phần phân loại; nhánh giảm chiều vào thêm phân cụm. Ô tô màu là phần mở rộng, chỉ làm sau giữa kỳ.
+Đọc từ trên xuống: dữ liệu đi qua làm sạch, chia, mã hóa, rồi tách thành 2 nhánh gốc và giảm chiều. Cả 2 nhánh vào phần phân loại; nhánh giảm chiều vào thêm phân cụm. Ô tô màu là phần mở rộng, đã bỏ (#26/#27).
 
 ## 4. Spec từng phần theo đề
 
@@ -177,7 +177,7 @@ Việc cần làm cho mỗi phương pháp:
 - **Hồ sơ cụm:** trung bình từng thuộc tính theo cụm, mô tả mỗi cụm bằng 1 câu.
 - **Trực quan:** scatter PC1–PC2, **màu = cụm, hình dạng điểm = nhãn**, đúng yêu cầu của đề.
 
-Kết quả GMM của mục này được dùng lại làm tầng 1 trong mô-đun mở rộng (mục 5), nên lưu cả mô hình và predict_proba.
+Kết quả GMM của mục này từng dự kiến dùng lại làm tầng 1 trong mô-đun mở rộng (mục 5, đã bỏ, #26/#27); vẫn nên lưu cả mô hình và predict_proba.
 
 ### 4.4. Phân loại (2.4(a), (b))
 
@@ -226,6 +226,8 @@ Ma trận thí nghiệm: 3 mô hình × 3 tỉ lệ chia × 2 dạng dữ liệu
 Đây là dự đoán dựa trên bản chất mô hình, không phải kết quả đã chạy. Nếu kết quả thực tế lệch, phần giải thích sự lệch đó chính là nội dung phân tích.
 
 ## 5. Mô-đun mở rộng: mô hình 2 tầng rút gọn
+
+> **Đã bỏ (#26/#27, quyết định 2026-12-02).** Mục này giữ lại làm hồ sơ kế hoạch ban đầu, không còn là kế hoạch thực hiện.
 
 Mô-đun này chỉ làm **sau giữa kỳ** và chỉ khi qua được cổng kiểm tra tương tác. Mục tiêu không phải chứng minh 2 tầng tốt hơn, mà trả lời RQ3: lợi ích của phân khúc có tỉ lệ nghịch với năng lực mô hình gốc không.
 
@@ -300,7 +302,7 @@ Mọi thí nghiệm dùng chung một pipeline, cùng phân hoạch dữ liệu 
 ### 6.1. Quy tắc chung
 
 - **Seed cố định:** 5 seed {0, 1, 2, 3, 4}; mỗi seed sinh một phân hoạch cho mỗi tỉ lệ chia. Mọi mô hình dùng chung phân hoạch đó.
-- **Phân tầng:** chia theo nhãn; với mô-đun 2 tầng, phân tầng theo (cụm × nhãn).
+- **Phân tầng:** chia theo nhãn; với mô-đun 2 tầng (đã bỏ, #26/#27), phân tầng theo (cụm × nhãn).
 - **Pipeline:** sklearn.Pipeline gói làm sạch → mã hóa → scale → giảm chiều → mô hình, để không bước nào fit nhầm trên validation.
 - **Lưu kết quả:** mỗi lần chạy ghi 1 dòng vào `results/results_<model>.csv` (mỗi mô hình 1 file, gộp bằng `metrics.load_results()`) gồm: mô hình, tỉ lệ, dạng dữ liệu, seed, siêu tham số, metric train, metric validation, thời gian huấn luyện.
 - **Báo cáo:** trung bình ± độ lệch chuẩn qua 5 seed, không báo cáo 1 lần chạy.
@@ -366,7 +368,7 @@ Hạn theo milestone GitHub (23:59 giờ VN): Đợt 1 18/11, Đợt 2 21/11, Đ
 - **Mốc giữa kỳ:** đủ tài liệu (báo cáo, slide, code, README bản giữa kỳ), dữ liệu, tiền xử lý (gồm tăng cường và trích xuất đặc trưng), giảm chiều và trực quan hóa, 2 mô hình. Đây là đúng yêu cầu (a)–(c) của đề.
 
 - **Giai đoạn 5 – Hoàn thiện phần bắt buộc:** SVM, phân cụm, regularization, 2.4(b), 2.4(c).
-- **Giai đoạn 6 – Mở rộng:** cổng kiểm tra tương tác; nếu qua thì M1, M2, M4. Chỉ bắt đầu khi giai đoạn 5 xong.
+- **Giai đoạn 6 – Mở rộng:** cổng kiểm tra tương tác; nếu qua thì M1, M2, M4. Chỉ bắt đầu khi giai đoạn 5 xong (đã bỏ — #26/#27, quyết định 2026-12-02).
 - **Giai đoạn 7 – Báo cáo và slide.**
 
 Mốc thời gian: thi giữa kỳ khoảng đầu đến giữa tháng 12/2026; thi cuối kỳ theo lịch của trường.
@@ -378,7 +380,7 @@ Mốc thời gian: thi giữa kỳ khoảng đầu đến giữa tháng 12/2026;
 | Nhóm khác đăng ký trùng dataset | Trung bình | Phải đổi đề | Đăng ký ngay; dự phòng Bank Marketing (bank-additional-full) |
 | SVM RBF chạy quá lâu | Cao | Trễ giai đoạn 5 | Dò lưới trên mẫu con 10.000, ghi rõ trong báo cáo |
 | Kết quả 3 mô hình gần như nhau | Trung bình | Phần so sánh nhạt | Tập trung giải thích qua calibration, PR curve, phân tích lỗi |
-| Mô-đun 2 tầng không qua cổng | Trung bình | Không có kết quả RQ3 | Viết kết luận âm tính; vẫn là kết quả hợp lệ |
+| Mô-đun 2 tầng không qua cổng (n/a — đã bỏ, #26/#27) | Trung bình | Không có kết quả RQ3 | Viết kết luận âm tính; vẫn là kết quả hợp lệ |
 | Giảng viên không chấp nhận FAMD là phương pháp thứ hai | Thấp | Phải làm lại 4.2 | Hỏi trước; dự phòng Kernel PCA |
 | Diễn giải sai PAY_x = −2, 0 | Trung bình | Bị hỏi khi bảo vệ | Ghi rõ giả định và kiểm tra phân phối nhãn theo từng giá trị |
 
@@ -394,8 +396,8 @@ ml-credit-default/
 │   ├── cluster.py      # GMM, K-Means
 │   ├── models.py       # NB, Logistic, SVM
 │   ├── score_reg.py    # 2.4(c)
-│   └── two_stage.py    # mô-đun mở rộng
-├── notebooks/          # 01_preprocess … 06_two_stage
+│   └── two_stage.py    # mô-đun mở rộng (khung, chưa cài đặt; đã bỏ)
+├── notebooks/          # 01_preprocess … 05_score_reg (06_two_stage đã bỏ)
 └── results/            # results_<model>.csv (mỗi mô hình 1 file), hình
 ```
 
@@ -412,9 +414,9 @@ Không đưa file dữ liệu vào repo (đề cấm gửi kèm dữ liệu); RE
 | 5 | Phân cụm | 2 |
 | 6 | Phân loại, overfit, regularization, calibration | 4 |
 | 7 | Hồi quy trên score | 1,5 |
-| 8 | Mở rộng 2 tầng (hoặc kết luận âm tính) | 1,5 |
+| 8 | Mở rộng 2 tầng (hoặc kết luận âm tính) (đã bỏ — #26/#27) | 0 |
 | 9 | Kết luận, hướng cải tiến, hạn chế, công bằng | 1 |
-|   | **Tổng** | **19** |
+|   | **Tổng** | **17,5** (đã trừ mục 8 bỏ; gốc 19) |
 
 Phần hướng cải tiến cần nêu ít nhất: (1) thử mô hình mạnh hơn như cây quyết định tăng cường, MLP; (2) khai thác chiều thời gian của khối B bằng đặc trưng chuỗi; (3) dữ liệu năm 2005, cần kiểm chứng lại trên dữ liệu tín dụng gần đây; (4) tối ưu ngưỡng quyết định theo chi phí thực tế của việc bỏ sót khách vỡ nợ.
 

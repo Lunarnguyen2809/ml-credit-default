@@ -111,7 +111,7 @@ Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua 5 seed.
   BIC trung bình nhỏ nhất, bỏ k = 2) và K-Means (chọn k theo silhouette) trên 11 thành phần PCA của train,
   k = 2..10; nhãn chỉ dùng để đánh giá cụm sau khi phân cụm
 - **K7. Công bằng:** recall, FPR theo SEX và nhóm tuổi; có / không có SEX
-- **K8. (Mở rộng)** mô-đun 2 tầng M1, M2, M4, M4' – tỉ lệ 7:3
+- **K8. (Mở rộng)** mô-đun 2 tầng M1, M2, M4, M4' – tỉ lệ 7:3 (đã bỏ — #26/#27, quyết định 2026-12-02)
 
 Dữ liệu 33 chiều = 29 chiều sau mã hóa + 4 đặc trưng dẫn xuất.
 Cờ `use_derived` trong `configs/experiment.yaml` bật/tắt 4 đặc trưng này
@@ -137,7 +137,7 @@ Mỗi file `.npz` có `train_idx`, `val_idx` là **nhãn index** của `y` (khô
 
 Chạy từng kịch bản bằng notebook tương ứng trong `notebooks/`.
 Hiện đã có `01_preprocess`, `02_eda`, `02_reduce` (PCA, FAMD), `02c_compare_reduce` (so sánh PCA–FAMD, t-SNE), `03_naive_bayes` (K1 cho Naive Bayes, #13), `03_logistic` (K1 cho Logistic, #14), `03b_balancing` (K2, #15), `04_cluster` và `05_score_reg` (K5, #23); các notebook còn lại **CHƯA ĐƯỢC TẠO**.
-Tên `01_preprocess` và `06_two_stage` lấy từ kế hoạch; tên `02_eda`, `02_reduce`, `02c_compare_reduce`,
+Tên `01_preprocess` lấy từ kế hoạch; tên `02_eda`, `02_reduce`, `02c_compare_reduce`,
 `03_classify`, `04_cluster` là tên đề xuất, nhóm chốt lại
 (`02_reduce` đang trùng số với `02_eda`).
 
