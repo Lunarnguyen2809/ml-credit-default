@@ -1,4 +1,5 @@
-"""Mô-đun mở rộng 2 tầng (mục 5) – chỉ làm sau giữa kỳ. TODO(#26, #27)
+"""Mô-đun mở rộng 2 tầng (mục 5).
+#26, #27 đã bỏ: phần optional, nhóm quyết không làm (ngoài phạm vi). File giữ lại chỉ như khung, chưa cài đặt.
 
 Tầng 1: GMM trên khối A (hồ sơ) -> P(k | A).
 Tầng 2: mỗi f_k huấn luyện trên toàn bộ train với sample_weight = P(k | A), dự đoán từ khối B.

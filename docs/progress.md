@@ -1,6 +1,6 @@
 # Tiến trình và ghi chú chung
 
-Cập nhật lần cuối 2026-11-30. Trạng thái thật xem GitHub (issue, PR, milestone); file này chỉ là bản tóm tắt cho cả nhóm.
+Cập nhật lần cuối 2026-12-02. Trạng thái thật xem GitHub (issue, PR, milestone); file này chỉ là bản tóm tắt cho cả nhóm.
 
 ## 1. Các đợt
 
@@ -14,7 +14,7 @@ Hạn theo milestone GitHub (23:59 giờ VN), khớp `docs/plan.md` mục 7.1.
 | Đợt 3 – 2 mô hình đầu | 24/11 | Naive Bayes, Logistic, tăng cường dữ liệu, đặc trưng dẫn xuất |
 | Đợt 4 – Tài liệu giữa kỳ | 27/11 | Báo cáo, slide, README (hạn nộp 01/12) |
 | Đợt 5 – Hoàn thiện phần bắt buộc | chưa đặt | SVM, phân cụm, mục 2.4, đối chứng FAMD, công bằng |
-| Đợt 6 – Mở rộng (tùy chọn) | chưa đặt | LRT, cấu hình 2 tầng |
+| Đợt 6 – Mở rộng (tùy chọn) | chưa đặt | LRT, cấu hình 2 tầng (đã bỏ, không làm) |
 | Đợt 7 – Nộp cuối kỳ | chưa đặt | Báo cáo, slide, rà soát |
 
 ## 2. Issue theo đợt
@@ -29,7 +29,7 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | 4 | 1 | Làm sạch dữ liệu | Bích | đóng | #32 |
 | 5 | 1 | Trích xuất 4 đặc trưng dẫn xuất | synaamin | đóng | #31 |
 | 6 | 1 | Chia dữ liệu 3 tỉ lệ × 5 seed | synaamin | đóng | #31 |
-| 7 | 1 | Pipeline mã hóa, log và scale | Quỳnh Anh | đóng | #35 (thay #34, #34 chưa đóng) |
+| 7 | 1 | Pipeline mã hóa, log và scale | Quỳnh Anh | đóng | #35 (thay #34, #34 đã đóng không merge) |
 | 8 | 1 | EDA và thống kê từng trường | Bích | đóng | #33 |
 | 9 | 1 | Hàm metric chung và results.csv | synaamin | đóng | #31 |
 | 10 | 2 | PCA | Bích | đóng | #36 |
@@ -45,11 +45,11 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | 20 | 5 | SVM RBF | Quỳnh Anh | mở | - |
 | 21 | 5 | Phân cụm GMM và K-Means | Bích | đóng | #39 |
 | 22 | 5 | Mục 2.4(b): dự đoán so với thực tế | Quỳnh Anh | mở | - |
-| 23 | 5 | Mục 2.4(c): hồi quy trên score | synaamin | mở | #46 (mở) |
+| 23 | 5 | Mục 2.4(c): hồi quy trên score | synaamin | đóng | #46 (đã merge) |
 | 24 | 5 | Phân loại đối chứng bằng FAMD | Quỳnh Anh | mở | - |
 | 25 | 5 | Đánh giá công bằng | Quỳnh Anh | mở | - |
-| 26 | 6 | Cổng kiểm tra tương tác (LRT) | synaamin | mở | - |
-| 27 | 6 | Cấu hình 2 tầng M1, M2, M4, M4' | synaamin | mở | - |
+| 26 | 6 | Cổng kiểm tra tương tác (LRT) | synaamin | bỏ — optional, nhóm quyết không làm | - |
+| 27 | 6 | Cấu hình 2 tầng M1, M2, M4, M4' | synaamin | bỏ — optional, nhóm quyết không làm | - |
 | 28 | 7 | Báo cáo cuối kỳ | - | mở | - |
 | 29 | 7 | Slide cuối kỳ | - | mở | - |
 | 30 | 7 | Rà soát cuối | - | mở | - |

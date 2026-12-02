@@ -67,8 +67,8 @@ src/
   balancing.py            K2 (#15): `make_smotenc(seed)` (B2, category theo tên cột, 1:1), `class_counts`, `augmentation_counts` (số mẫu trước/sau, cả từng fold), `run_balancing` (B0/B1/B2 → `results/results_balancing.csv`, scenario K2)
   metrics.py              hàm tính metric, ghi results (`log_result`) và gộp các file kết quả (`load_results`)
   score_reg.py            mục 2.4(c) (xong, #23): `make_score_target`, `fit_regressors` (Ridge, K-NN), `run_score_regression` (→ `results/results_score_reg.csv`); score từ bộ phân loại 33 chiều học trên train, chỉ đầu vào hồi quy đổi 33/11 chiều; SVM tạm dùng `SVC` trong file này, chuyển sang `models.build_svm_rbf` khi #20 merge
-  two_stage.py            mô-đun mở rộng 2 tầng (tùy chọn)
-notebooks/                01_preprocess, 02_eda, 02_reduce, 02c_compare_reduce, 03_naive_bayes, 03_logistic, 03b_balancing, 04_cluster, 05_score_reg ... 06_two_stage, mỗi notebook gọi hàm trong src/
+  two_stage.py            khung mô-đun 2 tầng, chưa cài đặt (#26, #27 đã bỏ, optional)
+notebooks/                01_preprocess, 02_eda, 02_reduce, 02c_compare_reduce, 03_naive_bayes, 03_logistic, 03b_balancing, 04_cluster, 05_score_reg ... (06_two_stage bỏ cùng #26, #27), mỗi notebook gọi hàm trong src/
 results/
   results_<model>.csv     mỗi mô hình một file (tránh xung đột git); mỗi lần chạy 1 dòng (src/metrics.log_result): các trường định danh (kể cả `scenario`)
                           + `timestamp`, `params` (JSON), `train_<metric>`, `val_<metric>`;
@@ -153,7 +153,7 @@ Tên `01_preprocess` và `06_two_stage` lấy từ kế hoạch; tên `02_eda`, 
 | `03b_balancing` | K2 (#15): B0/B1/B2 ở 7:3 × 5 seed, Logistic (B0/B1/B2) và Naive Bayes (B0/B2; B1 không áp dụng), SVM thêm khi #20 xong. Số mẫu trước/sau SMOTENC, bảng mean ± std, 2 hình `balancing_*`; kết luận: giữ **B0** (không B nào vượt rõ B0 về PR-AUC (hòa ở Logistic 33 chiều, chọn B0 vì đơn giản và nhanh hơn)) |
 | `04_cluster` | K6 (xong, 6 hình `cluster_*`; lưu mô hình vào `data/models/`) |
 | `05_score_reg` | K5 (xong, #23): đọc `results/results_score_reg.csv` (120 lượt; chạy lại bằng `run_score_regression`, khoảng 20 phút), bảng mean ± std, 2 hình `score_reg_*`, fit lại 1 cấu hình (7:3, seed 0) để vẽ predicted-vs-actual, đối chiếu bảng dự kiến plan 4.5 |
-| `06_two_stage` | K8 |
+| `06_two_stage` | K8 (bỏ cùng #26, #27: optional, không làm) |
 
 ### Chạy K1 cho một mô hình
 
