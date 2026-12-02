@@ -22,6 +22,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import precision_recall_curve
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_predict, train_test_split
 from sklearn.naive_bayes import GaussianNB
+from sklearn.svm import SVC
 
 from src.config import RESULTS_DIR
 from src.data import TARGET
@@ -76,11 +77,16 @@ def build_logistic(params=None, class_weight=None):
     kw.update(params or {})
     return _LogisticPenalty(class_weight=class_weight, **kw)
 
-
 def build_svm_rbf(params=None, class_weight=None):
     """TODO(#20) – Nhóm 3, phân biệt phi tuyến. Dò C, gamma trên mẫu con 10.000."""
-    raise NotImplementedError
-
+    params = dict(params or {})
+    return SVC(
+        kernel="rbf",
+        C=params.get("C", 1.0),
+        gamma=params.get("gamma", "scale"),
+        class_weight=class_weight,
+        cache_size=1000,
+    )
 
 def prefix_grid(grid, step=MODEL_STEP, exclude=("grid_subsample",), keep_subsample=False):
     """Lưới trong configs/experiment.yaml (khóa trần, vd "var_smoothing") -> lưới cho Pipeline.
