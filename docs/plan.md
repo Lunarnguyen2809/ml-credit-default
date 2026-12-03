@@ -5,7 +5,7 @@
 > - Chép từ Google Doc kế hoạch của nhóm (id `18sPLzbAvAZuLnBk2RGK9JiVLfOQjmAUQQDwaAxTe2J4`) ngày 2026-11-15. Google Doc vẫn là **nguồn chính** (source of truth) khi còn đang chỉnh sửa; bản này có thể lỗi thời.
 > - Chỗ lệch đã biết giữa kế hoạch và repo (phần thân bên dưới giữ nguyên văn bản gốc):
 >   - (a) Repo dùng `README.md` thay vì `README.txt` (mục 7.2, 7.4).
->   - (b) Mục 4.5 và 6.3 nói "test", nhưng dự án chỉ có train/validation; code (`src/score_reg.py`) dùng validation.
+>   - (b) Mục 4.5 và 6.3 gốc nói "test"; đã thống nhất dùng thuật ngữ "validation" (tập kiểm định) cho tập đánh giá, vì dự án chỉ có train/validation; code (`src/score_reg.py`) dùng validation.
 >   - (c) Repo có thêm file ngoài cây thư mục ở mục 7.4: `src/config.py`, `src/data.py`, `src/eda.py`, `src/metrics.py`, `scripts/create_issues.sh`, `requirements.txt`.
 >   - (d) Sơ đồ mục 3 gốc ghi 29 chiều / 10 chiều (trước khi thêm 4 đặc trưng dẫn xuất); bản vẽ lại dùng 33 / 11 theo mục 4.1.
 >   - (e) Mục 7.1 đã cập nhật trong repo (phân công theo issue, mô-đun 2 tầng tách riêng do synaamin làm, tùy chọn (đã bỏ, #26/#27); QuynhRua chủ trì tài liệu giữa kỳ #17–#19; thêm hạn theo milestone); Google Doc chưa sửa.
@@ -211,10 +211,10 @@ Ma trận thí nghiệm: 3 mô hình × 3 tỉ lệ chia × 2 dạng dữ liệu
 ### 4.5. Chuyển sang hồi quy trên score (2.4(c))
 
 1. Chọn lớp "vỡ nợ" (y = 1).
-2. Huấn luyện Logistic và SVM **chỉ trên train**; lấy decision_function cho cả train và test làm đầu ra mới (logit với Logistic, khoảng cách có dấu tới siêu phẳng với SVM).
+2. Huấn luyện Logistic và SVM **chỉ trên train**; lấy decision_function cho cả train và validation làm đầu ra mới (logit với Logistic, khoảng cách có dấu tới siêu phẳng với SVM).
 3. Hồi quy đầu ra mới bằng **Ridge** và **K-NN Regressor**, trên dữ liệu 33 chiều và 11 chiều.
 4. Ma trận thí nghiệm: 2 score gốc (Logistic, SVM) × 2 mô hình hồi quy (Ridge, K-NN) × 2 dạng dữ liệu (33 / 11 chiều) × 3 tỉ lệ chia 8:2, 7:3, 6:4 (đúng như 2.4(a)) = 24 cấu hình, mỗi cấu hình 5 seed. Dùng lại đúng phân hoạch dữ liệu của mục 4.4.
-5. Metric: R², RMSE, MAE trên test.
+5. Metric: R², RMSE, MAE trên tập kiểm định (validation).
 
 **Kết quả dự kiến và lời giải thích (điểm đáng viết nhất của mục này):**
 
@@ -305,6 +305,7 @@ Mọi thí nghiệm dùng chung một pipeline, cùng phân hoạch dữ liệu 
 - **Phân tầng:** chia theo nhãn; với mô-đun 2 tầng (đã bỏ, #26/#27), phân tầng theo (cụm × nhãn).
 - **Pipeline:** sklearn.Pipeline gói làm sạch → mã hóa → scale → giảm chiều → mô hình, để không bước nào fit nhầm trên validation.
 - **Lưu kết quả:** mỗi lần chạy ghi 1 dòng vào `results/results_<model>.csv` (mỗi mô hình 1 file, gộp bằng `metrics.load_results()`) gồm: mô hình, tỉ lệ, dạng dữ liệu, seed, siêu tham số, metric train, metric validation, thời gian huấn luyện.
+- **Thiết kế chia dữ liệu:** chỉ có train và validation (tập kiểm định), không có tập test độc lập; mọi metric báo cáo đều tính trên validation. Đây là hạn chế đã biết: số liệu validation có thể lạc quan hơn hiệu năng thật nếu ngưỡng hoặc siêu tham số được chọn dựa trên chính tập này.
 - **Báo cáo:** trung bình ± độ lệch chuẩn qua 5 seed, không báo cáo 1 lần chạy.
 
 ### 6.2. Metric
@@ -324,7 +325,7 @@ Mọi thí nghiệm dùng chung một pipeline, cùng phân hoạch dữ liệu 
 - [ ] PCA, FAMD fit trên train; validation chỉ transform
 - [ ] GMM, K-Means fit trên train; validation chỉ predict / predict_proba
 - [ ] Dò siêu tham số chỉ bằng CV trong train
-- [ ] Ngưỡng quyết định chọn trên validation, không chọn trên test
+- [ ] Ngưỡng quyết định chọn trên validation (dự án không có tập test độc lập, xem mục 6.1)
 - [x] Mô hình tạo score ở 2.4(c) chỉ huấn luyện trên train
 - [ ] Số chiều 1/3 tính theo số chiều sau mã hóa
 - [x] SMOTENC chỉ chạy trên train, bên trong từng fold CV; validation giữ nguyên (#15: `src/balancing.py`, test trong `tests/test_balancing.py`)
