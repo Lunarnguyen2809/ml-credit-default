@@ -74,7 +74,7 @@ results/
   results_<model>.csv     mỗi mô hình một file (tránh xung đột git); mỗi lần chạy 1 dòng (src/metrics.log_result): các trường định danh (kể cả `scenario`)
                           + `timestamp`, `params` (JSON), `train_<metric>`, `val_<metric>`;
                           cột mới tự được thêm
-  figures/                hình cho báo cáo (7 hình EDA do src/eda.py sinh ra, xem mục "Vẽ lại hình EDA"; 10 hình PCA/FAMD `pca_*.png`, `famd_*.png` do `notebooks/02_reduce.ipynb` sinh ra; 3 hình `tsne_*.png` và bảng `results/reduce_compare.csv` do `notebooks/02c_compare_reduce.ipynb` sinh ra; 6 hình `cluster_*.png` do `notebooks/04_cluster.ipynb` sinh ra; `nb_validation_curve.png`, `nb_learning_curve.png` do `notebooks/03_naive_bayes.ipynb` sinh ra; `logistic_validation_curve.png`, `logistic_learning_curve.png` do `notebooks/03_logistic.ipynb` sinh ra; `balancing_pr_auc_f1.png`, `balancing_precision_recall.png` do `notebooks/03b_balancing.ipynb` sinh ra; `score_reg_r2_bar.png`, `score_reg_pred_vs_actual.png` do `notebooks/05_score_reg.ipynb` sinh ra; 4 hình `k1b_*.png` do `notebooks/03d_pred_vs_actual.ipynb` sinh ra)
+  figures/                hình cho báo cáo (7 hình EDA do src/eda.py sinh ra, xem mục "Vẽ lại hình EDA"; `default_rate_by_n_late.png` do `notebooks/02_eda.ipynb` sinh ra (mục 6, đặc trưng dẫn xuất); 10 hình PCA/FAMD `pca_*.png`, `famd_*.png` do `notebooks/02_reduce.ipynb` sinh ra; 3 hình `tsne_*.png` và bảng `results/reduce_compare.csv` do `notebooks/02c_compare_reduce.ipynb` sinh ra; 6 hình `cluster_*.png` do `notebooks/04_cluster.ipynb` sinh ra; `nb_validation_curve.png`, `nb_learning_curve.png` do `notebooks/03_naive_bayes.ipynb` sinh ra; `logistic_validation_curve.png`, `logistic_learning_curve.png` do `notebooks/03_logistic.ipynb` sinh ra; `balancing_pr_auc_f1.png`, `balancing_precision_recall.png` do `notebooks/03b_balancing.ipynb` sinh ra; `score_reg_r2_bar.png`, `score_reg_pred_vs_actual.png` do `notebooks/05_score_reg.ipynb` sinh ra; 4 hình `k1b_*.png` do `notebooks/03d_pred_vs_actual.ipynb` sinh ra)
 scripts/create_issues.sh  tạo label, milestone và issue trên GitHub
 tests/                    pytest cho hàm dùng chung trong src/ (dữ liệu giả lập)
 .github/workflows/        CI: chạy pytest mỗi lần push / pull request
@@ -144,8 +144,8 @@ Tên `01_preprocess` và `06_two_stage` lấy từ kế hoạch; tên `02_eda`, 
 
 | Notebook | Nội dung |
 | --- | --- |
-| `01_preprocess` | làm sạch, đặc trưng dẫn xuất, chia dữ liệu |
-| `02_eda` | EDA: thống kê từng trường, tương quan, 7 hình trong `results/figures/` |
+| `01_preprocess` | làm sạch, thống kê kích thước/tỉ lệ vỡ nợ của các tập chia (mục 6), đặc trưng dẫn xuất |
+| `02_eda` | EDA: thống kê từng trường, tương quan, 7 hình trong `results/figures/`, thống kê 4 đặc trưng dẫn xuất (mục 6, thêm hình `default_rate_by_n_late.png`) |
 | `02_reduce` | PCA, FAMD (xong, 10 hình `pca_*`, `famd_*`) |
 | `02c_compare_reduce` | #12: bảng so sánh PCA–FAMD tại 11 thành phần (`results/reduce_compare.csv`), t-SNE 2 chiều chỉ để nhìn (3 hình `tsne_*`) |
 | `03_naive_bayes` | K1 riêng cho Naive Bayes (30 lượt, #13): bảng mean ± std, overfit, validation/learning curve, calibration; **tách biệt** với `03_classify` chung |
