@@ -34,7 +34,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Yêu cầu Python 3.10 trở lên.
+Yêu cầu Python 3.11 trở lên (prince 0.23.x cần Python ≥ 3.11).
 
 Lưu ý Windows: `clean()` in tiếng Việt ra console; nếu console dùng cp1252 sẽ báo
 `UnicodeEncodeError`. Bật UTF-8 trước khi chạy script:
