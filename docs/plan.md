@@ -346,9 +346,9 @@ Mỗi thành viên sở hữu trọn một họ mô hình từ đầu đến cu�
 
 | Thành viên | GitHub | Mô hình sở hữu | Issue |
 | :-: | :-: | :-: | :-: |
-| TV1 | Lunarnguyen2809 | Gaussian Naïve Bayes | #3 đọc dữ liệu, #4 làm sạch, #8 EDA, #10 PCA, #11 FAMD, #13 Naive Bayes, #21 phân cụm |
+| TV1 | Lunarnguyen2809 | Gaussian Naïve Bayes | #3 đọc dữ liệu, #4 làm sạch, #8 EDA, #10 PCA, #11 FAMD, #13 Naive Bayes, #21 phân cụm, #22 mục 2.4(b) |
 | TV2 | synaamin | Logistic Regression | #5 đặc trưng dẫn xuất, #6 chia dữ liệu, #9 metric và results_<model>.csv, #12 so sánh PCA–FAMD và t-SNE, #14 Logistic, #15 B0/B1/B2, #23 hồi quy trên score |
-| TV3 | QuynhRua | SVM RBF | #7 pipeline mã hóa/log/scale, #16 có/không đặc trưng dẫn xuất, #20 SVM, #22 mục 2.4(b), #24 phân loại đối chứng FAMD, #25 đánh giá công bằng, chủ trì tài liệu giữa kỳ #17 báo cáo, #18 slide, #19 README và kiểm tra tái lập |
+| TV3 | QuynhRua | SVM RBF | #7 pipeline mã hóa/log/scale, #16 có/không đặc trưng dẫn xuất, #20 SVM, #24 phân loại đối chứng FAMD, #25 đánh giá công bằng, chủ trì tài liệu giữa kỳ #17 báo cáo, #18 slide, #19 README và kiểm tra tái lập |
 | Cả nhóm | — | — | #2, #28–#30: tài liệu; ai làm phần nào viết mục đó trong báo cáo (kể cả báo cáo giữa kỳ #17) |
 
 **Mô-đun mở rộng 2 tầng (mục 5)** – #26, #27 (label `optional`): **Đã bỏ (2026-12-02): nhóm quyết không làm #26, #27.**
