@@ -1,6 +1,6 @@
 # Tiến trình và ghi chú chung
 
-Cập nhật lần cuối 2026-12-02. Trạng thái thật xem GitHub (issue, PR, milestone); file này chỉ là bản tóm tắt cho cả nhóm.
+Cập nhật lần cuối 2026-12-04. Trạng thái thật xem GitHub (issue, PR, milestone); file này chỉ là bản tóm tắt cho cả nhóm.
 
 ## 1. Các đợt
 
@@ -24,7 +24,7 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | # | Đợt | Tên | Người | Trạng thái | PR |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 0 | Khởi tạo repo | - | đóng | - |
-| 2 | 0 | Xác nhận đăng ký đề tài | - | mở | - |
+| 2 | 0 | Xác nhận đăng ký đề tài | - | đóng | - |
 | 3 | 1 | Đọc dữ liệu và thống kê sơ bộ | Bích | đóng | #32 |
 | 4 | 1 | Làm sạch dữ liệu | Bích | đóng | #32 |
 | 5 | 1 | Trích xuất 4 đặc trưng dẫn xuất | synaamin | đóng | #31 |
@@ -44,7 +44,7 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | 19 | 4 | README và kiểm tra tái lập | Quỳnh Anh | mở | - |
 | 20 | 5 | SVM RBF | Quỳnh Anh | mở | - |
 | 21 | 5 | Phân cụm GMM và K-Means | Bích | đóng | #39 |
-| 22 | 5 | Mục 2.4(b): dự đoán so với thực tế | Bích | đóng (NB + Logistic xong, SVM chờ #20/#49) | #51 (đã merge) |
+| 22 | 5 | Mục 2.4(b): dự đoán so với thực tế | Bích | mở (NB + Logistic xong, PR #51 đã merge; SVM chờ #20/#49) | #51 (đã merge) |
 | 23 | 5 | Mục 2.4(c): hồi quy trên score | synaamin | đóng | #46 (đã merge) |
 | 24 | 5 | Phân loại đối chứng bằng FAMD | Quỳnh Anh | mở | - |
 | 25 | 5 | Đánh giá công bằng | Quỳnh Anh | mở | - |
