@@ -78,15 +78,16 @@ def build_logistic(params=None, class_weight=None):
     return _LogisticPenalty(class_weight=class_weight, **kw)
 
 def build_svm_rbf(params=None, class_weight=None):
-    """TODO(#20) – Nhóm 3, phân biệt phi tuyến. Dò C, gamma trên mẫu con 10.000."""
-    params = dict(params or {})
-    return SVC(
-        kernel="rbf",
-        C=params.get("C", 1.0),
-        gamma=params.get("gamma", "scale"),
-        class_weight=class_weight,
-        cache_size=1000,
-    )
+    """SVM nhân RBF (#20, Nhóm 3, phân biệt phi tuyến); `params` (vd {"C": 1, "gamma": 0.01}) ghi đè mặc định.
+
+    Mặc định C=1.0, gamma="scale", cache_size=1000. KHÔNG bật probability nên run_classification
+    (score_kind="auto") dùng decision_function và ngưỡng 0 (SVM không hiệu chỉnh xác suất; cột Brier = nan).
+    Mọi khóa trong `params` truyền thẳng vào SVC, không chỉ C/gamma. `class_weight`: None (B0) |
+    "balanced" (B1) | dict. SVM RBF ~ O(n²) nên dò trên mẫu con 10.000 (grid_subsample) rồi fit cuối
+    trên toàn train.
+    """
+    return SVC(kernel="rbf", cache_size=1000, class_weight=class_weight,
+               **{"C": 1.0, "gamma": "scale", **(params or {})})
 
 def prefix_grid(grid, step=MODEL_STEP, exclude=("grid_subsample",), keep_subsample=False):
     """Lưới trong configs/experiment.yaml (khóa trần, vd "var_smoothing") -> lưới cho Pipeline.
@@ -257,7 +258,8 @@ def run_classification(model_name, make_model, grid, cfg, df, splits, data_forms
     - `df`: dữ liệu sau add_derived_features (có cột nhãn TARGET); `splits`: kết quả make_splits/load_splits
       (index nhãn, truy cập bằng .loc). `ratios`/`seeds` mặc định lấy từ `splits`.
     - `score_kind`: xem `score_function`. "auto" -> predict_proba nếu có (NB, Logistic; ngưỡng 0.5), ngược
-      lại decision_function (SVC mặc định, ngưỡng 0). Platt: dùng `SVC(probability=True)` để có predict_proba.
+      lại decision_function (SVC mặc định, ngưỡng 0). Platt: bọc `CalibratedClassifierCV(build_svm_rbf(...), method="sigmoid")` 
+      để có predict_proba (SVC(probability=True) đã deprecated ở sklearn 1.9).
       Cột `val_opt_*` là metric trên validation tại ngưỡng F1 tối ưu `thr_f1` (xem `thr_source`).
     - `balancing`: nhãn ghi vào cột, KHÔNG tự đổi cách cân bằng. Cân bằng thật làm qua:
       B1 -> `make_model=lambda: build_logistic(class_weight="balanced")` (nằm trong `make_model`, hàm này
