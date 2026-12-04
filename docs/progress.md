@@ -38,7 +38,7 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | 13 | 3 | Naive Bayes | Bích | đóng | #38 |
 | 14 | 3 | Logistic Regression | synaamin | đóng | #44 (đã merge) |
 | 15 | 3 | So sánh tăng cường dữ liệu B0/B1/B2 | synaamin | đóng (B0/B1/B2 xong; SVM chờ #20) | #45 (đã merge) |
-| 16 | 3 | So sánh có và không có đặc trưng dẫn xuất | Quỳnh Anh | mở | #42 (mở) |
+| 16 | 3 | So sánh có và không có đặc trưng dẫn xuất | Quỳnh Anh | đóng | #42 (đã merge) |
 | 17 | 4 | Báo cáo giữa kỳ | Quỳnh Anh | mở | - |
 | 18 | 4 | Slide giữa kỳ | Quỳnh Anh | mở | - |
 | 19 | 4 | README và kiểm tra tái lập | Quỳnh Anh | mở | - |
@@ -75,6 +75,7 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 - (#22, Bích) K1b (7:3, 33 chiều, ngưỡng oof): NB và Logistic bỏ sót chung khoảng 91% false negative (788 trên 864 và 863); NB dự đoán thấp xác suất vỡ nợ (xác suất trung bình 0,140 so với tỉ lệ thật 0,221, ECE 0,091), Logistic được hiệu chuẩn tốt (ECE 0,015).
 - (#8, #21, Bích) Hình lưu trong `results/figures/`, notebook chèn bằng link markdown, không nhúng base64; nhận xét theo số thật sau khi chạy.
 - (#13, Bích) Naive Bayes: lưới `var_smoothing` mở rộng tới 10 (lưới cũ tới 0,1 thì cả 30 lượt đều chọn biên 0,1). Bảng so sánh cuối dùng `thr_source="oof"` (ngưỡng F1 từ dự đoán out-of-fold, không nhìn nhãn validation); ưu tiên metric không phụ thuộc ngưỡng (PR-AUC, ROC-AUC, Brier), F1@0,5 chỉ là cột phụ.
+- (#16, Quỳnh Anh) K3 (7:3, 5 seed, NB và Logistic, 33 chiều có 4 đặc trưng dẫn xuất so với 29 chiều bỏ chúng): có đặc trưng dẫn xuất cải thiện nhẹ nhưng nhất quán; NB PR-AUC 0,4959 so với 0,4906 (Δ +0,0052), Logistic 0,5065 so với 0,5002 (Δ +0,0063), tăng ở cả 5 seed (paired t: p = 0,0003 và p = 0,0020). Notebook `03c_derived_features`, hình `issue16_k3_*.png`.
 
 ## 4. Cách cập nhật
 
