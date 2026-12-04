@@ -68,8 +68,8 @@ src/
   evaluate.py             K1b (#22): registry `MODELS` (NB, Logistic; SVM thêm 1 dòng khi #49 merge), `fit_run` fit lại mô hình tốt nhất của K1 (kiểm tra tái lập PR-AUC với CSV), confusion matrix, ROC/PR, calibration + ECE/Brier, phân tích false negative (2 ngưỡng: mặc định, oof)
   metrics.py              hàm tính metric, ghi results (`log_result`) và gộp các file kết quả (`load_results`)
   score_reg.py            mục 2.4(c) (xong, #23): `make_score_target`, `fit_regressors` (Ridge, K-NN), `run_score_regression` (→ `results/results_score_reg.csv`); score từ bộ phân loại 33 chiều học trên train, chỉ đầu vào hồi quy đổi 33/11 chiều; SVM tạm dùng `SVC` trong file này, chuyển sang `models.build_svm_rbf` khi #20 merge
-  two_stage.py            mô-đun mở rộng 2 tầng (tùy chọn)
-notebooks/                01_preprocess, 02_eda, 02_reduce, 02c_compare_reduce, 03_naive_bayes, 03_logistic, 03b_balancing, 03c_derived_features, 03d_pred_vs_actual, 04_cluster, 05_score_reg ... 06_two_stage, mỗi notebook gọi hàm trong src/
+  two_stage.py            khung mô-đun 2 tầng, chưa cài đặt (#26, #27 đã bỏ, optional)
+notebooks/                01_preprocess, 02_eda, 02_reduce, 02c_compare_reduce, 03_naive_bayes, 03_logistic, 03b_balancing, 03c_derived_features, 03d_pred_vs_actual, 04_cluster, 05_score_reg ... (06_two_stage bỏ cùng #26, #27), mỗi notebook gọi hàm trong src/
 results/
   results_<model>.csv     mỗi mô hình một file (tránh xung đột git); mỗi lần chạy 1 dòng (src/metrics.log_result): các trường định danh (kể cả `scenario`)
                           + `timestamp`, `params` (JSON), `train_<metric>`, `val_<metric>`;
@@ -112,7 +112,7 @@ Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua 5 seed.
   BIC trung bình nhỏ nhất, bỏ k = 2) và K-Means (chọn k theo silhouette) trên 11 thành phần PCA của train,
   k = 2..10; nhãn chỉ dùng để đánh giá cụm sau khi phân cụm
 - **K7. Công bằng:** recall, FPR theo SEX và nhóm tuổi; có / không có SEX
-- **K8. (Mở rộng)** mô-đun 2 tầng M1, M2, M4, M4' – tỉ lệ 7:3
+- **K8. (Mở rộng)** mô-đun 2 tầng M1, M2, M4, M4' – tỉ lệ 7:3 (đã bỏ — #26/#27, quyết định 2026-12-02)
 
 Dữ liệu 33 chiều = 29 chiều sau mã hóa + 4 đặc trưng dẫn xuất.
 Cờ `use_derived` trong `configs/experiment.yaml` bật/tắt 4 đặc trưng này
@@ -138,7 +138,7 @@ Mỗi file `.npz` có `train_idx`, `val_idx` là **nhãn index** của `y` (khô
 
 Chạy từng kịch bản bằng notebook tương ứng trong `notebooks/`.
 Hiện đã có `01_preprocess`, `02_eda`, `02_reduce` (PCA, FAMD), `02c_compare_reduce` (so sánh PCA–FAMD, t-SNE), `03_naive_bayes` (K1 cho Naive Bayes, #13), `03_logistic` (K1 cho Logistic, #14), `03b_balancing` (K2, #15), `03c_derived_features` (K3, #16; so sánh 33 vs 29 chiều cho NB và Logistic), `03d_pred_vs_actual` (K1b, #22; NB và Logistic, SVM chờ #20/#49), `04_cluster` và `05_score_reg` (K5, #23); các notebook còn lại **CHƯA ĐƯỢC TẠO**.
-Tên `01_preprocess` và `06_two_stage` lấy từ kế hoạch; tên `02_eda`, `02_reduce`, `02c_compare_reduce`,
+Tên `01_preprocess` lấy từ kế hoạch; tên `02_eda`, `02_reduce`, `02c_compare_reduce`,
 `03_classify`, `04_cluster` là tên đề xuất, nhóm chốt lại
 (`02_reduce` đang trùng số với `02_eda`).
 
@@ -156,7 +156,7 @@ Tên `01_preprocess` và `06_two_stage` lấy từ kế hoạch; tên `02_eda`, 
 | `03b_balancing` | K2 (#15): B0/B1/B2 ở 7:3 × 5 seed, Logistic (B0/B1/B2) và Naive Bayes (B0/B2; B1 không áp dụng), SVM thêm khi #20 xong. Số mẫu trước/sau SMOTENC, bảng mean ± std, 2 hình `balancing_*`; kết luận: giữ **B0** (không B nào vượt rõ B0 về PR-AUC (hòa ở Logistic 33 chiều, chọn B0 vì đơn giản và nhanh hơn)) |
 | `04_cluster` | K6 (xong, 6 hình `cluster_*`; lưu mô hình vào `data/models/`) |
 | `05_score_reg` | K5 (xong, #23): đọc `results/results_score_reg.csv` (120 lượt; chạy lại bằng `run_score_regression`, khoảng 20 phút), bảng mean ± std, 2 hình `score_reg_*`, fit lại 1 cấu hình (7:3, seed 0) để vẽ predicted-vs-actual, đối chiếu bảng dự kiến plan 4.5 |
-| `06_two_stage` | K8 |
+| `06_two_stage` | K8 (bỏ cùng #26, #27: optional, không làm) |
 
 ### Chạy K1 cho một mô hình
 
