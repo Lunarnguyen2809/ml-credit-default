@@ -15,8 +15,8 @@ from sklearn.svm import SVC
 from src.data import PROFILE_CAT, TARGET
 from src.metrics import load_results
 from src.models import (
-    build_logistic, build_naive_bayes, build_pipeline, choose_threshold, prefix_grid,
-    run_classification, score_function, build_svm_rbf
+    build_logistic, build_naive_bayes, build_pipeline, build_svm_rbf, choose_threshold,
+    prefix_grid, run_classification, score_function,
 )
 from src.preprocess import add_derived_features, make_splits
 
@@ -453,6 +453,8 @@ def test_build_logistic_clone_set_params_giu_penalty_va_c():
     assert m.get_params()["penalty"] == "l1" and m.get_params()["C"] == 0.1
     m2 = clone(m.set_params(penalty="l2", C=10))
     assert (m2.penalty, m2.C) == ("l2", 10) and m2.fit(X, y).predict_proba(X).shape == (200, 2)
+
+
 
 
 # ---------- build_svm_rbf (#20) ----------
