@@ -1,0 +1,170 @@
+\section{Phân loại với Naive Bayes và hồi quy logistic}\label{sec:p5}
+
+Phần này báo cáo kết quả của hai mô hình đã chạy xong: Naive Bayes Gauss (NB) và hồi quy logistic. SVM nhân RBF là công việc của giai đoạn cuối nên chưa có số liệu và không xuất hiện ở đây. Mọi con số là trung bình $\pm$ độ lệch chuẩn qua 5 seed (trừ khi ghi khác: các đường cong và phân tích hiệu chuẩn lấy seed 0, tỉ lệ 7:3), tính trên \emph{tập kiểm định} (validation); dự án không có tập test riêng.
+
+\subsection{Quy trình thực nghiệm}\label{sec:p5:protocol}
+
+\paragraph{Kịch bản K1.} Mỗi mô hình chạy 3 tỉ lệ chia train/kiểm định (8:2, 7:3, 6:4) $\times$ 5 seed $\times$ 2 dạng dữ liệu, tức 30 lượt. Dạng đầy đủ có 33 chiều (29 cột sau mã hóa cộng 4 đặc trưng dẫn xuất); dạng giảm chiều dùng PCA 11 chiều, bằng một phần ba số chiều gốc. Mỗi lượt là một \texttt{Pipeline} gồm bộ tiền xử lý, PCA (nếu có) rồi mô hình, nên scaler và PCA chỉ được fit trên train (và trên phần train của từng fold khi dò lưới). % nguồn: configs/experiment.yaml, notebooks/03_naive_bayes.ipynb cell 0
+
+\paragraph{Dò siêu tham số.} CV phân tầng 5 fold trên train, tối ưu PR-AUC (\texttt{average\_precision}), không cân bằng lớp (B0). Lưới của NB là \texttt{var\_smoothing} $\in\{10^{-9},\allowbreak 10^{-7},\allowbreak 10^{-5},\allowbreak 10^{-3},\allowbreak 10^{-1},\allowbreak 0{,}3,\allowbreak 1,\allowbreak 3,\allowbreak 10\}$; lưới này được mở rộng tới 10 vì với lưới cũ chỉ tới $0{,}1$ thì cả 30 lượt đều chọn đúng biên. Lưới của logistic là $C\in\{0{,}001;0{,}01;0{,}1;1;10;100\}\times\{\text{L1},\text{L2}\}$, bộ giải \texttt{saga}, \texttt{max\_iter}$=5000$. % nguồn: configs/experiment.yaml grids; docs/progress.md #13
+
+\paragraph{Ngưỡng và metric.} Metric chính là PR-AUC, ROC-AUC và Brier, vì cả ba không phụ thuộc ngưỡng cắt. Nhãn vỡ nợ chiếm khoảng $22{,}1\%$, nên luôn đoán ``không vỡ nợ'' đã đúng $77{,}9\%$ và accuracy không có nhiều ý nghĩa. F1 của lớp vỡ nợ chỉ là metric phụ, báo cáo ở hai ngưỡng: $0{,}5$ và ngưỡng tối ưu F1. Với logistic, ngưỡng tối ưu được chọn trên dự đoán out-of-fold của train (\texttt{thr\_source = oof}), không nhìn nhãn kiểm định. Với NB, file kết quả K1 trong repo còn ghi ngưỡng chọn ngay trên kiểm định (\texttt{thr\_source = val}) nên F1 tối ưu của NB trong Bảng~\ref{tab:p5:main} hơi lạc quan; bản chọn theo out-of-fold chỉ có ở tỉ lệ 7:3 (kịch bản K2, mục~\ref{sec:p5:balance}) và thấp hơn khoảng $0{,}002$--$0{,}003$ (xem mục~\ref{sec:p5:main}). % nguồn: results/results_naive_bayes.csv col thr_source; results/results_balancing.csv
+
+\subsection{Kết quả chính}\label{sec:p5:main}
+
+Bảng~\ref{tab:p5:main} tóm tắt kịch bản K1.
+
+\begin{table}[H]
+\centering
+\caption{Kịch bản K1 trên tập kiểm định, trung bình $\pm$ std qua 5 seed. F1 là F1 của lớp vỡ nợ ở ngưỡng tối ưu; $^\dagger$ ngưỡng của NB chọn trên chính kiểm định (lạc quan), ngưỡng của logistic chọn trên out-of-fold của train.}\label{tab:p5:main}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+Mô hình & Tỉ lệ, dạng & PR-AUC & ROC-AUC & F1 & Brier \\
+\midrule
+NB & 8:2, 33 chiều & $0{,}4957\pm0{,}0114$ & $0{,}7503\pm0{,}0100$ & $0{,}5196\pm0{,}0099^\dagger$ & $0{,}1556\pm0{,}0039$ \\
+NB & 8:2, PCA 11 & $0{,}4945\pm0{,}0108$ & $0{,}7492\pm0{,}0091$ & $0{,}5200\pm0{,}0080^\dagger$ & $0{,}1656\pm0{,}0002$ \\
+NB & 7:3, 33 chiều & $0{,}4959\pm0{,}0080$ & $0{,}7497\pm0{,}0076$ & $0{,}5193\pm0{,}0089^\dagger$ & $0{,}1557\pm0{,}0048$ \\
+NB & 7:3, PCA 11 & $0{,}4947\pm0{,}0074$ & $0{,}7484\pm0{,}0069$ & $0{,}5212\pm0{,}0073^\dagger$ & $0{,}1655\pm0{,}0001$ \\
+NB & 6:4, 33 chiều & $0{,}4993\pm0{,}0042$ & $0{,}7518\pm0{,}0030$ & $0{,}5191\pm0{,}0049^\dagger$ & $0{,}1570\pm0{,}0053$ \\
+NB & 6:4, PCA 11 & $0{,}4981\pm0{,}0043$ & $0{,}7494\pm0{,}0040$ & $0{,}5210\pm0{,}0025^\dagger$ & $0{,}1655\pm0{,}0001$ \\
+\midrule
+Logistic & 8:2, 33 chiều & $0{,}5077\pm0{,}0087$ & $0{,}7570\pm0{,}0072$ & $0{,}5281\pm0{,}0087$ & $0{,}1415\pm0{,}0011$ \\
+Logistic & 8:2, PCA 11 & $0{,}4927\pm0{,}0087$ & $0{,}7504\pm0{,}0078$ & $0{,}5139\pm0{,}0077$ & $0{,}1443\pm0{,}0012$ \\
+Logistic & 7:3, 33 chiều & $0{,}5065\pm0{,}0060$ & $0{,}7566\pm0{,}0069$ & $0{,}5254\pm0{,}0069$ & $0{,}1414\pm0{,}0011$ \\
+Logistic & 7:3, PCA 11 & $0{,}4933\pm0{,}0065$ & $0{,}7502\pm0{,}0065$ & $0{,}5151\pm0{,}0059$ & $0{,}1441\pm0{,}0010$ \\
+Logistic & 6:4, 33 chiều & $0{,}5109\pm0{,}0032$ & $0{,}7586\pm0{,}0044$ & $0{,}5284\pm0{,}0059$ & $0{,}1409\pm0{,}0005$ \\
+Logistic & 6:4, PCA 11 & $0{,}4971\pm0{,}0039$ & $0{,}7518\pm0{,}0034$ & $0{,}5171\pm0{,}0031$ & $0{,}1439\pm0{,}0004$ \\
+\bottomrule
+\end{tabular}
+% nguồn: results/results_naive_bayes.csv, results/results_logistic.csv (scenario K1; val_pr_auc, val_roc_auc, val_opt_f1, val_brier; mean/std ddof=1 tính lại bằng pandas, khớp plan/report-outline-nhom.md mục 6.2)
+\end{table}
+
+Có bốn nhận xét. (i) Đổi tỉ lệ chia gần như không đổi kết quả: PR-AUC của logistic 33 chiều là $0{,}5077$, $0{,}5065$, $0{,}5109$ ở 8:2, 7:3, 6:4, chênh nhau trong phạm vi std qua seed ($0{,}003$--$0{,}009$). (ii) Ở 33 chiều logistic hơn NB $0{,}0120$, $0{,}0106$ và $0{,}0116$ PR-AUC (khoảng một std), còn ở PCA 11 logistic thấp hơn NB $0{,}001$--$0{,}002$, tức ngang nhau. (iii) Brier của logistic ($0{,}141$) tốt hơn NB ($0{,}156$ ở 33 chiều, $0{,}166$ ở PCA 11). (iv) F1 ở ngưỡng tối ưu của hai mô hình đều quanh $0{,}52$; khác biệt chính nằm ở thứ hạng và độ chuẩn xác suất chứ không ở điểm cắt. Với NB ở 7:3, chọn ngưỡng theo out-of-fold cho F1 $0{,}5169\pm0{,}0085$ (33 chiều) và $0{,}5191\pm0{,}0071$ (PCA 11), thấp hơn bản chọn trên kiểm định khoảng $0{,}002$--$0{,}003$. % nguồn: results/results_balancing.csv (naive_bayes, B0_none, val_opt_f1)
+
+Ở ngưỡng $0{,}5$ hai mô hình dự đoán lớp vỡ nợ rất ít: F1 của logistic 33 chiều là $0{,}4045$ (recall $0{,}296$, precision $0{,}641$ ở 7:3) và của NB là $0{,}3425$ (recall $0{,}238$). NB trên PCA 11 chiều không dự đoán mẫu nào thuộc lớp vỡ nợ ở ngưỡng $0{,}5$ nên F1$=0$, dù PR-AUC và ROC-AUC vẫn $\approx0{,}495$ và $0{,}748$: xác suất của nó bị co về gần tiên nghiệm nhưng thứ hạng vẫn tốt. % nguồn: results/results_balancing.csv val_f1/val_recall (B0_none); results/results_naive_bayes.csv val_f1 (pca11 = 0)
+
+\subsection{Overfit và regularization}\label{sec:p5:overfit}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{nb_validation_curve.png}
+\caption{NB: validation curve theo \texttt{var\_smoothing}.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{nb_learning_curve.png}
+\caption{NB: learning curve (33 chiều).}
+\end{subfigure}
+\medskip
+
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{logistic_validation_curve.png}
+\caption{Logistic: validation curve theo $C$ (L1, L2).}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{logistic_learning_curve.png}
+\caption{Logistic: learning curve (33 chiều và PCA 11).}
+\end{subfigure}
+\caption{Validation curve và learning curve (tỉ lệ 7:3, seed 0, PR-AUC, CV 5 fold trên train).}\label{fig:p5:curves}
+\end{figure}
+
+\paragraph{Logistic.} Khoảng cách train $-$ kiểm định (trung bình theo từng ô tỉ lệ $\times$ dạng) nhỏ: $+0{,}001$ đến $+0{,}009$ ở PR-AUC và $-0{,}0005$ đến $+0{,}004$ ở ROC-AUC, trong khi từng lượt riêng lẻ dao động $-0{,}011$ đến $+0{,}021$ (PR-AUC). Learning curve 33 chiều (L1, $C=1$) cho khoảng cách $+0{,}044$ ở 1\,678 mẫu, $+0{,}039$ ở 3\,835 mẫu, giảm về $+0{,}0024$ ở 16\,780 mẫu; PR-AUC CV gần như phẳng từ khoảng 10\,000 mẫu ($0{,}5157$ so với $0{,}5165$ ở 16\,780). Validation curve cho thấy từ $C\ge0{,}1$ đường cong phẳng (PR-AUC CV $0{,}5164$--$0{,}5165$, chênh dưới $0{,}0005$, nhỏ hơn nhiều std giữa các fold); chỉ khi phạt rất mạnh ($C=0{,}001$) L1 mới tụt về $0{,}4825$ (33 chiều) và $0{,}4889$ (PCA 11). Số hệ số bằng 0 của L1 giảm $31\to16\to5\to3$ khi $C=0{,}001;0{,}01;0{,}1;1$ (7:3, seed 0, 33 chiều). Giá trị $C$ được chọn ở 33 chiều là L1 ở 9/15 lượt và L2 ở 6/15 lượt (không có $C$ cố định); ở PCA 11 là L2 với $C=0{,}001$ ở cả 15/15 lượt, tức nằm đúng biên lưới. Kết luận: logistic \emph{không overfit}; hạn chế của nó là underfit do ranh giới tuyến tính, chứ không phải phương sai cao. % nguồn: notebooks/03_logistic.ipynb out16, out18, out21; plan/report-outline-nhom.md mục 6.3; results/results_logistic.csv col params (đếm lại: 33 chiều L1 9, L2 6; PCA 11 L2 C=0,001 15/15). Số hệ số bằng 0 lấy từ outline mục 6.3, chưa tự tính lại.
+
+\paragraph{Naive Bayes.} NB không có hàm mục tiêu để cộng số hạng phạt: tiên nghiệm lớp, trung bình và phương sai theo lớp được ước lượng trực tiếp bằng công thức đóng. \texttt{var\_smoothing} chỉ cộng một phần phương sai lớn nhất vào phương sai của từng (lớp, đặc trưng), nên đóng vai trò ổn định số học hơn là regularization thật. Dù vậy tham số này vẫn ảnh hưởng đáng kể (Hình~\ref{fig:p5:curves}a): ở 33 chiều PR-AUC CV tăng từ $0{,}4987$ (giá trị $\le10^{-3}$) lên $0{,}5045$ khi $\texttt{var\_smoothing}=1$--$3$ rồi giảm nhẹ về $0{,}5031$ ở 10; ở PCA 11 đường cong nhạy hơn nhiều, từ $0{,}4731$ lên $0{,}5048$ (ở 3), rồi $0{,}5021$ (ở 10). Giá trị chọn là $3{,}0$ ở 11/15 lượt 33 chiều (còn lại $1{,}0$) và 15/15 lượt PCA 11, nằm trong lưới và không chạm biên $10$. Nên mở rộng lưới là có ích: theo validation curve ở seed 0, tỉ lệ 7:3, PR-AUC CV tăng khoảng $0{,}005$ ở 33 chiều ($0{,}4993$ ở \texttt{var\_smoothing}$=0{,}1$ lên $0{,}5045$) và khoảng $0{,}015$ ở PCA 11 ($0{,}4896\to0{,}5048$) so với đầu mút cũ $0{,}1$ của lưới (số xấp xỉ, đọc từ đường cong). Khoảng cách train $-$ kiểm định của NB nhỏ ($-0{,}0005$ đến $+0{,}0048$ ở PR-AUC), và learning curve cho khoảng cách $+0{,}0212$ ở 3\,835 mẫu rồi thu về $+0{,}0003$ ở 16\,780 mẫu. NB không overfit, nhưng giả định độc lập có điều kiện là một thiên lệch (bias) mà thêm dữ liệu hay làm mịn không sửa được; xem thêm mục~\ref{sec:p5:calib}. % nguồn: notebooks/03_naive_bayes.ipynb out12, out14, out17, md24; results/results_naive_bayes.csv col params (K1: var_smoothing 3,0 ở 11/15 full + 15/15 pca11; 1,0 ở 4/15 full)
+
+\subsection{Ảnh hưởng của giảm chiều (33 so với 11 chiều)}\label{sec:p5:dim}
+
+Với logistic, 33 chiều hơn PCA 11 khoảng $0{,}013$--$0{,}015$ PR-AUC ($0{,}0150$; $0{,}0132$; $0{,}0138$ ở 8:2, 7:3, 6:4) và $0{,}006$--$0{,}007$ ROC-AUC, nhất quán ở cả ba tỉ lệ và lớn hơn một std qua seed. Với NB hai dạng gần như ngang nhau: chênh $0{,}0012$ PR-AUC ở mọi tỉ lệ và $0{,}001$--$0{,}0024$ ROC-AUC, nhỏ hơn nhiều std ($0{,}004$--$0{,}011$). % nguồn: results/results_*.csv (Bảng~\ref{tab:p5:main}; hiệu tính từ giá trị trung bình)
+
+Có thể đọc kết quả này từ góc nhìn sinh/phân biệt (một phần câu hỏi nghiên cứu RQ1). Mô hình phân biệt như logistic học trực tiếp ranh giới $P(y\mid x)$ và có thể khai thác từng hướng nhỏ trong không gian 33 chiều; PCA giữ khoảng $82\%$ phương sai nhưng bỏ những hướng phương sai nhỏ có thể vẫn mang thông tin về nhãn, nên logistic mất một ít chất lượng. NB mô hình hóa $P(x\mid y)$ và nhân các mật độ biên với giả định độc lập có điều kiện; giả định này vốn bị vi phạm nặng ở 33 chiều (các cột BILL\_AMT tương quan đôi một $0{,}80$--$0{,}95$, các cột PAY\_1..6 tương quan $\ge0{,}48$). PCA khử tương quan giữa các thành phần, nên với NB nó xấp xỉ có lợi về giả định, và phần lợi này bù cho phần thông tin mất đi, dẫn đến hai dạng ngang nhau. Đây là giải thích hợp lý nhưng chúng em chưa kiểm riêng bằng thí nghiệm đối chứng. Lưu ý rằng ở PCA 11 NB có Brier $0{,}1655$ gần như không đổi qua seed ($\text{std}\approx0{,}0001$), phản ánh xác suất bị co về gần tiên nghiệm (mục~\ref{sec:p5:calib}). % nguồn: plan/report-outline-nhom.md mục 3.2, 4.1 (tương quan, 81,8\% phương sai); results/results_naive_bayes.csv val_brier pca11
+
+\subsection{Cân bằng dữ liệu B0/B1/B2}\label{sec:p5:balance}
+
+Kịch bản K2 (7:3, 5 seed, hai dạng dữ liệu) so sánh B0 (không cân bằng), B1 (\texttt{class\_\allowbreak weight="balanced"}, chỉ logistic) và B2 (SMOTENC trong \texttt{imblearn.pipeline}, chỉ fit trên fold huấn luyện; sau B2 mỗi lớp có khoảng $16{,}3$ nghìn mẫu). Ngưỡng tối ưu F1 chọn theo out-of-fold ở mọi phương án. % nguồn: notebooks/03b_balancing.ipynb; src/balancing.py; results/results_balancing.csv (50 dòng); số mẫu/lớp từ outline mục 3.6
+
+\begin{table}[H]
+\centering
+\caption{Cân bằng lớp, 7:3, trung bình qua 5 seed (PR-AUC kèm std; F1 oof là F1 ở ngưỡng chọn trên out-of-fold của train).}\label{tab:p5:balance}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Mô hình, dạng & Phương án & PR-AUC & ROC-AUC & F1@0,5 & Recall@0,5 & F1 oof \\
+\midrule
+Logistic, 33 & B0 & $0{,}5065\pm0{,}0060$ & $0{,}7566$ & $0{,}4045$ & $0{,}2955$ & $0{,}5254$ \\
+Logistic, 33 & B1 & $0{,}5042\pm0{,}0063$ & $0{,}7590$ & $0{,}5223$ & $0{,}6014$ & $0{,}5212$ \\
+Logistic, 33 & B2 & $0{,}5065\pm0{,}0061$ & $0{,}7369$ & $0{,}5240$ & $0{,}5902$ & $0{,}5286$ \\
+Logistic, PCA 11 & B0 & $0{,}4933$ & $0{,}7502$ & $0{,}3532$ & $0{,}2430$ & $0{,}5151$ \\
+Logistic, PCA 11 & B1 & $0{,}4919$ & $0{,}7508$ & $0{,}5129$ & $0{,}6104$ & $0{,}5120$ \\
+Logistic, PCA 11 & B2 & $0{,}4904$ & $0{,}7402$ & $0{,}5167$ & $0{,}6166$ & $0{,}5222$ \\
+NB, 33 & B0 & $0{,}4959$ & $0{,}7497$ & $0{,}3425$ & $0{,}2376$ & $0{,}5169$ \\
+NB, 33 & B2 & $0{,}4809$ & $0{,}7134$ & $0{,}4810$ & $0{,}6417$ & $0{,}5118$ \\
+NB, PCA 11 & B0 & $0{,}4947$ & $0{,}7484$ & $0{,}0000$ & $0{,}0000$ & $0{,}5191$ \\
+NB, PCA 11 & B2 & $0{,}4911$ & $0{,}7387$ & $0{,}4731$ & $0{,}7355$ & $0{,}5198$ \\
+\bottomrule
+\end{tabular}
+% nguồn: results/results_balancing.csv (scenario K2; val_pr_auc, val_roc_auc, val_f1, val_recall, val_opt_f1), tính lại bằng pandas, khớp outline mục 3.6
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{balancing_pr_auc_f1.png}
+\caption{PR-AUC và F1 theo phương án.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{balancing_precision_recall.png}
+\caption{Precision và recall ở ngưỡng $0{,}5$.}
+\end{subfigure}
+\caption{Ảnh hưởng của B0/B1/B2 (7:3, mean qua 5 seed).}\label{fig:p5:balance}
+\end{figure}
+
+\paragraph{Kết luận: chọn B0 kèm ngưỡng tối ưu.} Ở ngưỡng $0{,}5$, B1 và B2 kéo recall của logistic 33 chiều từ $0{,}30$ lên khoảng $0{,}60$ và F1 từ $0{,}40$ lên $0{,}52$, nên thoạt nhìn có vẻ hữu ích. Nhưng khi chọn ngưỡng theo out-of-fold thì cả ba phương án đều cho F1 $\approx0{,}52$--$0{,}53$: B1/B2 chỉ dời điểm cắt, không tạo thêm thông tin phân biệt. PR-AUC (chỉ phụ thuộc thứ hạng) xác nhận điều đó. Hiệu ghép theo seed so với B0: logistic 33 chiều B1 thấp hơn $0{,}0023\pm0{,}0009$ ở 5/5 seed; B2 $0{,}0000\pm0{,}0009$ (B2 hơn B0 ở 2/5 seed), tức B0 và B2 hòa; NB 33 chiều B2 thấp hơn $0{,}0150\pm0{,}0030$ ở 5/5 seed, vì mẫu tổng hợp làm xác suất của NB lệch thêm và ROC-AUC giảm $0{,}7497\to0{,}7134$. Brier cũng xấu đi rõ ($0{,}141\to0{,}192$ với B1 và $0{,}202$ với B2 ở logistic 33 chiều), vì xác suất bị đẩy lên theo tỉ lệ lớp đã cân bằng. Phần giải thích này hợp lý nhưng chúng em chưa kiểm riêng. SMOTENC có giới hạn: ép kiểu int64 làm giá trị nội suy bị cắt, và chạy trên dữ liệu thô nên các cột tiền lớn chi phối khoảng cách láng giềng; do đã chọn B0 nên ảnh hưởng của các giới hạn này thấp. Cân bằng lớp chưa được xét cho SVM. % nguồn: results/results_balancing.csv (hiệu ghép theo seed tính lại, khớp outline mục 3.6; val_brier logistic full B0 0,1414, B1 0,1923, B2 0,2021)
+
+\subsection{Đặc trưng dẫn xuất: 33 so với 29 chiều}\label{sec:p5:derived}
+
+Kịch bản K3 (7:3, 5 seed, chỉ NB và logistic) so sánh 33 chiều, có 4 đặc trưng dẫn xuất (\texttt{UTIL\_RATIO}, \texttt{PAY\_RATIO}, \texttt{N\_LATE}, \texttt{LATE\_TREND}), với 29 chiều bỏ chúng. Cả hai mô hình tốt hơn ở cả 5/5 seed (Bảng~\ref{tab:p5:derived}, Hình~\ref{fig:p5:derived}).
+
+\begin{table}[H]
+\centering
+\caption{K3, PR-AUC kiểm định từng seed (7:3). $\Delta$ là hiệu 33 $-$ 29 chiều.}\label{tab:p5:derived}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+Mô hình & Dạng & seed 0 & seed 1 & seed 2 & seed 3 & seed 4 & Trung bình & $\Delta$ (paired $t$) \\
+\midrule
+NB & 33 chiều & $0{,}4839$ & $0{,}4936$ & $0{,}5012$ & $0{,}5050$ & $0{,}4955$ & $0{,}4959$ & \multirow{2}{*}{$+0{,}0052$, $p=0{,}0003$} \\
+NB & 29 chiều & $0{,}4803$ & $0{,}4878$ & $0{,}4955$ & $0{,}4988$ & $0{,}4909$ & $0{,}4906$ & \\
+\midrule
+Logistic & 33 chiều & $0{,}4998$ & $0{,}5050$ & $0{,}5121$ & $0{,}5135$ & $0{,}5022$ & $0{,}5065$ & \multirow{2}{*}{$+0{,}0063$, $p=0{,}0020$} \\
+Logistic & 29 chiều & $0{,}4927$ & $0{,}4988$ & $0{,}5052$ & $0{,}5053$ & $0{,}4992$ & $0{,}5002$ & \\
+\bottomrule
+\end{tabular}
+% nguồn: results/results_naive_bayes.csv, results_logistic.csv (scenario K3, val_pr_auc, derived True/False); tính lại: paired t p = 0,00035 và 0,00200; Wilcoxon p = 0,0625; khớp docs/progress.md #16 và notebooks/03c_derived_features.ipynb
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{issue16_k3_33d_vs_29d_7-3.png}
+\caption{Trung bình 33 và 29 chiều.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{issue16_k3_per_seed_7-3.png}
+\caption{Từng seed.}
+\end{subfigure}
+\caption{Đóng góp của đặc trưng dẫn xuất (K3, 7:3, PR-AUC).}\label{fig:p5:derived}
+\end{figure}
+
+Mức tăng nhỏ ($\approx0{,}005$--$0{,}006$ PR-AUC, dưới một std qua seed là $0{,}005$--$0{,}008$) nhưng nhất quán ở 5/5 seed ở cả hai mô hình. Kiểm định $t$ ghép cặp cho $p\approx0{,}0003$ (NB) và $p\approx0{,}0020$ (logistic). Kiểm định Wilcoxon với $n=5$ có $p$ nhỏ nhất là $0{,}0625$ nên không thể đạt mức $0{,}05$ dù cả 5 cặp cùng dấu; vì vậy chúng em dựa chủ yếu vào $t$ ghép cặp và tính nhất quán theo seed, đồng thời nhận định rằng với chỉ 5 seed, $p$ của $t$ ghép cặp cũng chỉ mang tính tham khảo. ROC-AUC của NB gần như không đổi ($0{,}7497$ so với $0{,}7494$), còn logistic tăng $0{,}7424\to0{,}7566$. F1 ở ngưỡng $0{,}5$ cũng tăng (logistic $0{,}3374\to0{,}4045$; NB $0{,}2237\to0{,}3425$), nhưng đây là metric phụ phụ thuộc ngưỡng nên chúng em không dùng làm căn cứ chính. % nguồn: results/results_*.csv K3 (val_roc_auc tính lại); F1@0,5 tính lại từ csv K3, khớp outline mục 3.3
+
+\subsection{Ghi chú về hiệu chuẩn xác suất}\label{sec:p5:calib}
+
+Ở kịch bản K1b (7:3, 33 chiều), NB dự đoán thấp hệ thống xác suất vỡ nợ: xác suất trung bình $0{,}140$ so với tỉ lệ thật $0{,}221$ (seed 0); ECE $0{,}091$ và Brier $0{,}1557$ là trung bình 5 seed (Brier của seed 0 là $0{,}1547$); logistic được hiệu chuẩn tốt hơn hẳn với ECE $0{,}015$ (trung bình 5 seed) và Brier $0{,}1414$. Do đó NB chỉ phù hợp để \emph{xếp hạng} khách hàng; nếu cần xác suất dùng được thì logistic đáng tin hơn. Phân tích đầy đủ về dự đoán so với thực tế (mục 2.4b) nằm ở giai đoạn cuối. % nguồn: docs/progress.md #22; plan/report-outline-nhom.md mục 6.5 (ECE 0,0908 và 0,0149; xác suất trung bình 0,140 so với 0,221 chỉ có cho seed 0)
+
+\subsection{Tóm tắt}\label{sec:p5:summary}
+
+Với dữ liệu này, mô hình phân biệt (logistic) nhỉnh hơn mô hình sinh (NB) ở 33 chiều, khoảng $0{,}011$--$0{,}012$ PR-AUC và $0{,}007$ ROC-AUC, đồng thời cho xác suất đã hiệu chuẩn (ECE $0{,}015$ so với $0{,}091$); chênh lệch này nhỏ, cỡ một std qua seed. Giảm chiều bằng PCA xuống 11 chiều làm logistic mất $0{,}013$--$0{,}015$ PR-AUC nhưng gần như không ảnh hưởng NB, phù hợp với cách đọc rằng PCA vừa bỏ thông tin vừa làm giả định độc lập của NB đỡ sai hơn. Cả hai mô hình không overfit (khoảng cách train $-$ kiểm định dưới $0{,}01$ ở mức trung bình); giới hạn nằm ở bias của mô hình tuyến tính/độc lập, không ở phương sai. Cân bằng lớp (B1/B2) không cải thiện PR-AUC và chỉ dời ngưỡng, nên chốt B0 kèm ngưỡng tối ưu chọn trên out-of-fold. Bốn đặc trưng dẫn xuất cho mức tăng nhỏ nhưng nhất quán ở 5/5 seed. Đây mới là câu trả lời một phần cho RQ1: kết luận về SVM và so sánh ba mô hình thuộc giai đoạn cuối. % nguồn: tổng hợp từ các mục trên; chênh ROC-AUC 33 chiều logistic $-$ NB tính từ Bảng~\ref{tab:p5:main} (0,7566 $-$ 0,7497 ở 7:3 = 0,0069; 0,7570 $-$ 0,7503 = 0,0067; 0,7586 $-$ 0,7518 = 0,0068)

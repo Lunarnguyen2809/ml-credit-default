@@ -75,6 +75,7 @@ results/
                           + `timestamp`, `params` (JSON), `train_<metric>`, `val_<metric>`;
                           cột mới tự được thêm
   figures/                hình cho báo cáo (7 hình EDA do src/eda.py sinh ra, xem mục "Vẽ lại hình EDA"; 10 hình PCA/FAMD `pca_*.png`, `famd_*.png` do `notebooks/02_reduce.ipynb` sinh ra; 3 hình `tsne_*.png` và bảng `results/reduce_compare.csv` do `notebooks/02c_compare_reduce.ipynb` sinh ra; 6 hình `cluster_*.png` do `notebooks/04_cluster.ipynb` sinh ra; `nb_validation_curve.png`, `nb_learning_curve.png` do `notebooks/03_naive_bayes.ipynb` sinh ra; `logistic_validation_curve.png`, `logistic_learning_curve.png` do `notebooks/03_logistic.ipynb` sinh ra; `balancing_pr_auc_f1.png`, `balancing_precision_recall.png` do `notebooks/03b_balancing.ipynb` sinh ra; `score_reg_r2_bar.png`, `score_reg_pred_vs_actual.png` do `notebooks/05_score_reg.ipynb` sinh ra; 4 hình `k1b_*.png` do `notebooks/03d_pred_vs_actual.ipynb` sinh ra; 2 hình `issue16_k3_33d_vs_29d_7-3.png`, `issue16_k3_per_seed_7-3.png` do `notebooks/03c_derived_features.ipynb` sinh ra)
+report/giua-ky/           báo cáo giữa kỳ LaTeX (XeLaTeX, chạy build.sh), main.pdf
 scripts/create_issues.sh  tạo label, milestone và issue trên GitHub
 tests/                    pytest cho hàm dùng chung trong src/ (dữ liệu giả lập)
 .github/workflows/        CI: chạy pytest mỗi lần push / pull request
@@ -221,7 +222,15 @@ python -c "from src.data import load_raw; from src.preprocess import clean; from
 
 Hoặc chạy lại `notebooks/02_eda.ipynb`. Hình ghi đè vào `results/figures/`.
 
-## 5. Script tạo issue
+## 5. Biên dịch báo cáo giữa kỳ
+
+Mã nguồn LaTeX ở `report/giua-ky/` (`main.tex`, `sections/*.tex`, `refs.bib`); bản PDF dựng sẵn là `report/giua-ky/main.pdf`.
+
+- Cần XeLaTeX (MiKTeX hoặc TeX Live) và `bibtex`.
+- Chạy: `bash report/giua-ky/build.sh` (xelatex → bibtex → xelatex ×2). Script dùng `xelatex`/`bibtex` trong PATH; nếu không có thì thử đường dẫn MiKTeX mặc định trên Windows (chỉ truyền `--enable-installer` khi là MiKTeX).
+- Hình đọc từ `results/figures/`.
+
+## 6. Script tạo issue
 
 `scripts/create_issues.sh` tạo label, milestone và 30 issue trên GitHub.
 
@@ -235,7 +244,7 @@ Hoặc chạy lại `notebooks/02_eda.ipynb`. Hình ghi đè vào `results/figur
 - Chạy lại an toàn: label đã có thì được cập nhật (`gh label create --force`);
   milestone và issue đã có (trùng tên) thì bỏ qua.
 
-## 6. Chạy test
+## 7. Chạy test
 
 ```bash
 pip install -r requirements.txt    # đã gồm pytest

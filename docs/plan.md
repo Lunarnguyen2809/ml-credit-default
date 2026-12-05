@@ -9,6 +9,7 @@
 >   - (c) Repo có thêm file ngoài cây thư mục ở mục 7.4: `src/config.py`, `src/data.py`, `src/eda.py`, `src/metrics.py`, `scripts/create_issues.sh`, `requirements.txt`.
 >   - (d) Sơ đồ mục 3 gốc ghi 29 chiều / 10 chiều (trước khi thêm 4 đặc trưng dẫn xuất); bản vẽ lại dùng 33 / 11 theo mục 4.1.
 >   - (e) Mục 7.1 đã cập nhật trong repo (phân công theo issue, mô-đun 2 tầng tách riêng do synaamin làm, tùy chọn; QuynhRua chủ trì tài liệu giữa kỳ #17–#19; thêm hạn theo milestone); Google Doc chưa sửa.
+>   - (f) Repo có thêm `report/giua-ky/` (báo cáo giữa kỳ LaTeX, #17) ngoài cây thư mục ở mục 7.4.
 > - Hai sơ đồ (mục 3 và mục 5) bị mất khi xuất Google Doc; đã vẽ lại bằng mermaid từ hình gốc.
 
 ## 1. Tóm tắt đề tài
