@@ -1,0 +1,164 @@
+\section{Dữ liệu và tiền xử lý}
+\label{sec:p3}
+
+\subsection{Mô tả bộ dữ liệu}
+\label{subsec:p3-mota}
+% nguồn: docs/plan.md §1-2, plan/report-outline-nhom.md Phần 3
+Chúng em dùng bộ \emph{Default of Credit Card Clients}~\cite{yeh2009,uci_default} (UCI, khách hàng thẻ tín dụng tại Đài Loan năm 2005) gồm 30\,000 dòng và 23 thuộc tính. Bài toán là phân loại nhị phân: khách hàng có vỡ nợ ở tháng kế tiếp hay không (nhãn \texttt{default}). Các thuộc tính chia thành bốn nhóm:
+\begin{itemize}[nosep]
+  \item \texttt{LIMIT\_BAL}: hạn mức tín dụng (đơn vị tiền Đài tệ);
+  \item hồ sơ nhân khẩu: \texttt{SEX}, \texttt{EDUCATION}, \texttt{MARRIAGE}, \texttt{AGE} (ba cột đầu là biến phân loại);
+  \item \texttt{PAY\_1}\ldots\texttt{PAY\_6}: trạng thái trả nợ của 6 tháng gần nhất (thứ bậc; $\le 0$ là trả đúng hạn hoặc dùng quay vòng, $k \ge 1$ là trễ $k$ tháng);
+  \item \texttt{BILL\_AMT1}\ldots\texttt{BILL\_AMT6} (sao kê) và \texttt{PAY\_AMT1}\ldots\texttt{PAY\_AMT6} (số tiền đã trả) của cùng 6 tháng.
+\end{itemize}
+Tên cột gốc \texttt{PAY\_0} được đổi thành \texttt{PAY\_1} cho đồng nhất với \texttt{PAY\_2}\ldots\texttt{PAY\_6}, cột \texttt{ID} bị bỏ, nhãn được đặt tên \texttt{default}. Tỉ lệ vỡ nợ khoảng $22{,}1\%$, nghĩa là bộ dữ liệu mất cân bằng nhẹ; ta quay lại điểm này ở mục~\ref{subsec:p3-eda}.
+
+\subsection{Làm sạch dữ liệu}
+\label{subsec:p3-lamsach}
+% nguồn: notebooks/01_preprocess.ipynb cell 12; docs/progress.md #3/#4; src/preprocess.py::clean, negative_bill_ratio (chạy lại, n = 29 965)
+Hàm \texttt{clean()} thực hiện các bước sau:
+\begin{itemize}[nosep]
+  \item \textbf{EDUCATION}: các mã không có trong mô tả gốc $\{0,5,6\}$ (14, 280 và 51 dòng, tổng 345) được gộp vào nhóm 4 (``Khác'');
+  \item \textbf{MARRIAGE}: mã $0$ (54 dòng) được gộp vào nhóm 3 (``Khác'');
+  \item \textbf{Bản ghi trùng}: sau khi gộp nhãn, loại các dòng trùng hoàn toàn: 35 dòng, còn \textbf{29\,965} dòng. Chúng em gộp nhãn \emph{trước} khi loại trùng để không bỏ sót các bản sao chỉ khác nhau ở mã bị gộp; số dòng trùng trước và sau khi gộp đều là 35;
+  \item \textbf{Sao kê âm}: \texttt{BILL\_AMT} âm (khách trả dư) xuất hiện ở 590--688 dòng mỗi cột (khoảng $2{,}0$--$2{,}3\%$) và ở 1\,930 dòng ($6{,}4\%$) nếu tính ít nhất một trong 6 cột. Đây có thể là giá trị hợp lệ nên chúng em chỉ \emph{đếm}, không loại và không sửa.
+\end{itemize}
+Sau bước này các biến phân loại có \texttt{EDUCATION} $\in\{1,2,3,4\}$ và \texttt{MARRIAGE} $\in\{1,2,3\}$.
+
+\subsection{Khảo sát dữ liệu (EDA)}
+\label{subsec:p3-eda}
+% nguồn: notebooks/02_eda.ipynb (outputs), plan/report-outline-nhom.md Phần 3.2
+
+\paragraph{Nhãn.} Có 23\,335 khách không vỡ nợ ($77{,}9\%$) và 6\,630 khách vỡ nợ ($22{,}1\%$), tỉ lệ khoảng $3{,}5:1$ (Hình~\ref{fig:p3-label}). Một mô hình luôn đoán ``không vỡ nợ'' đã đạt độ chính xác $77{,}9\%$ mà không bắt được khách vỡ nợ nào, nên accuracy không phù hợp; chúng em dùng PR-AUC và F1 của lớp vỡ nợ làm thước đo chính.
+
+\paragraph{Phân phối các cột tiền.} Các cột tiền lệch phải mạnh: độ lệch (skewness) của \texttt{BILL\_AMT} từ $2{,}7$ đến $3{,}1$, của \texttt{PAY\_AMT} từ $10{,}6$ đến $30{,}4$ (kurtosis lớn nhất $1\,639{,}9$ ở \texttt{PAY\_AMT2}). Ví dụ \texttt{PAY\_AMT1} có trung vị $2\,102$ nhưng trung bình $5\,670$. Vì vậy cần biến đổi log trước khi chuẩn hóa (mục~\ref{subsec:p3-pipeline}). Ngoài ra $17$--$24\%$ giá trị \texttt{PAY\_AMT} và $6{,}6$--$13{,}3\%$ giá trị \texttt{BILL\_AMT} bằng 0.
+
+\paragraph{Tương quan.} Các cột \texttt{BILL\_AMT} tương quan đôi một rất mạnh ($0{,}80$--$0{,}95$); \texttt{PAY\_1}\ldots\texttt{PAY\_6} tương quan với nhau từ $0{,}48$ trở lên; \texttt{PAY\_AMT} tương quan yếu ($0{,}15$--$0{,}29$) (Hình~\ref{fig:p3-corr}). Cấu trúc này cho thấy nhiều cột mang thông tin trùng lặp, là động cơ cho phần giảm chiều ở mục~\ref{sec:p4}.
+
+\paragraph{Tỉ lệ vỡ nợ theo từng nhóm.} Trạng thái trả nợ gần nhất \texttt{PAY\_1} phân biệt nhãn mạnh nhất: nhóm $\le 0$ chỉ vỡ nợ $12{,}8$--$16{,}8\%$, trong khi trễ 1 tháng là $34{,}0\%$, 2 tháng $69{,}1\%$ và 3 tháng $75{,}8\%$ (Hình~\ref{fig:p3-pay1}). Theo hạn mức, nhóm $\le 50$ nghìn vỡ nợ $31{,}8\%$, giảm đều xuống $13{,}3\%$ ở nhóm 300--500 nghìn và $11{,}2\%$ ở nhóm trên 500 nghìn (chỉ 206 mẫu) (Hình~\ref{fig:p3-limit}). Các biến nhân khẩu chênh lệch ít hơn nhiều: nam $24{,}2\%$ so với nữ $20{,}8\%$; \texttt{EDUCATION} từ $19{,}2\%$ (sau đại học) đến $25{,}2\%$ (trung học), chưa kể nhóm ``Khác'' ($7{,}1\%$, 468 mẫu); \texttt{MARRIAGE} $20{,}9\%$ so với $23{,}5\%$; tuổi từ $20{,}4\%$ (31--40) đến $26{,}8\%$ (61--80, 272 mẫu). Nhìn theo thời gian, số tiền trả \texttt{PAY\_AMT} của nhóm vỡ nợ gần như phẳng ở mức $3\,158$--$3\,445$, còn nhóm không vỡ nợ trả $5\,255$--$6\,649$; tiền trả phân biệt nhãn tốt hơn dư nợ sao kê.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{label_distribution.png}
+    \caption{Phân phối nhãn.}
+    \label{fig:p3-label}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{default_rate_by_pay1.png}
+    \caption{Tỉ lệ vỡ nợ theo \texttt{PAY\_1}.}
+    \label{fig:p3-pay1}
+  \end{subfigure}
+  \caption{Nhãn mất cân bằng nhẹ ($77{,}9\%/22{,}1\%$) và tỉ lệ vỡ nợ tăng vọt khi \texttt{PAY\_1} $\ge 1$.}
+  \label{fig:p3-eda1}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{correlation_heatmap.png}
+    \caption{Ma trận tương quan.}
+    \label{fig:p3-corr}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{default_rate_by_limit_bal.png}
+    \caption{Tỉ lệ vỡ nợ theo \texttt{LIMIT\_BAL}.}
+    \label{fig:p3-limit}
+  \end{subfigure}
+  \caption{Các nhóm \texttt{BILL\_AMT} và \texttt{PAY\_x} tương quan mạnh nội nhóm; hạn mức càng cao thì tỉ lệ vỡ nợ càng thấp.}
+  \label{fig:p3-eda2}
+\end{figure}
+
+\subsection{Đặc trưng dẫn xuất}
+\label{subsec:p3-dancuat}
+% nguồn: src/preprocess.py::add_derived_features; notebooks/02_eda.ipynb (nhánh origin/synaamin/derived-split-stats) cell 45, 48, 52
+Từ các cột gốc, chúng em tạo thêm 4 đặc trưng mô tả khả năng trả nợ. Cả bốn chỉ dùng thông tin trên \emph{cùng một dòng} nên không gây rò rỉ nhãn:
+\begin{align}
+  \mathrm{UTIL\_RATIO} &= \frac{\mathrm{BILL\_AMT1}}{\mathrm{LIMIT\_BAL}}, \label{eq:p3-util}\\
+  \mathrm{PAY\_RATIO} &= \begin{cases}
+      \min\!\Bigl(1,\ \max\bigl(0,\ \dfrac{\mathrm{PAY\_AMT1}}{\mathrm{BILL\_AMT2}}\bigr)\Bigr) & \mathrm{BILL\_AMT2} > 0,\\[4pt]
+      1 & \mathrm{BILL\_AMT2} \le 0,
+    \end{cases} \label{eq:p3-payratio}\\
+  \mathrm{N\_LATE} &= \bigl|\{\, j \in \{1,\dots,6\} : \mathrm{PAY\_}j \ge 1 \,\}\bigr|, \label{eq:p3-nlate}\\
+  \mathrm{LATE\_TREND} &= \frac{\sum_{t=0}^{5} (t-\bar t)\,(p_t-\bar p)}{\sum_{t=0}^{5} (t-\bar t)^2}, \quad p_t = \mathrm{PAY\_}(6-t). \label{eq:p3-trend}
+\end{align}
+\texttt{UTIL\_RATIO} là mức sử dụng hạn mức; \texttt{PAY\_RATIO} là tỉ lệ trả so với sao kê tháng trước (cắt về $[0,1]$, và bằng 1 khi sao kê tháng trước không dương vì không có nợ cần trả); \texttt{N\_LATE} là số tháng trễ; \texttt{LATE\_TREND} là hệ số góc hồi quy tuyến tính (OLS) của trạng thái trả theo thời gian, với $t=0$ là tháng cũ nhất (\texttt{PAY\_6}) và $t=5$ là tháng mới nhất (\texttt{PAY\_1}); giá trị dương nghĩa là tình hình đang xấu đi. Trên dữ liệu đã làm sạch, \texttt{BILL\_AMT2} $\le 0$ ở $10{,}5\%$ dòng và \texttt{PAY\_RATIO} bằng 1 ở $33{,}3\%$ dòng.
+
+Bảng~\ref{tab:p3-derived} cho thấy \texttt{N\_LATE} là đặc trưng tách nhãn tốt nhất (AUC đơn biến $0{,}726$, tương quan $+0{,}398$). \texttt{PAY\_RATIO} có AUC $0{,}411$ (tức $0{,}589$ nếu đảo chiều) vì khách trả nhiều hơn thì ít vỡ nợ hơn. Tỉ lệ vỡ nợ theo \texttt{N\_LATE} $=0,1,\dots,6$ lần lượt là $11{,}7$ / $29{,}9$ / $38{,}8$ / $50{,}9$ / $57{,}3$ / $57{,}4$ / $70{,}3\%$, tăng gần đơn điệu. Việc thêm 4 cột có đóng góp thật nhưng nhỏ; kết quả so sánh 33 chiều với 29 chiều nằm ở mục~\ref{sec:p5}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Thống kê 4 đặc trưng dẫn xuất trên 29\,965 dòng đã làm sạch. AUC đơn biến tính khi dùng chính đặc trưng làm điểm số cho nhãn vỡ nợ.}
+  \label{tab:p3-derived}
+  % nguồn: notebooks/02_eda.ipynb (nhánh origin/synaamin/derived-split-stats) cell 45
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccc}
+    \toprule
+    Đặc trưng & TB nhóm không vỡ nợ & TB nhóm vỡ nợ & AUC đơn biến & Tương quan với nhãn \\
+    \midrule
+    \texttt{UTIL\_RATIO} & 0,405 & 0,491 & 0,551 & $+0{,}086$ \\
+    \texttt{PAY\_RATIO}  & 0,427 & 0,316 & 0,411 & $-0{,}104$ \\
+    \texttt{N\_LATE}     & 0,504 & 1,996 & 0,726 & $+0{,}398$ \\
+    \texttt{LATE\_TREND} & 0,036 & 0,107 & 0,584 & $+0{,}130$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Chia tập huấn luyện và kiểm định}
+\label{subsec:p3-chia}
+% nguồn: configs/experiment.yaml; notebooks/01_preprocess.ipynb (nhánh origin/synaamin/derived-split-stats) cell 18; src/preprocess.py::make_splits
+Chúng em chia dữ liệu \emph{sau} bước làm sạch, phân tầng theo nhãn, với 3 tỉ lệ huấn luyện : kiểm định là $8{:}2$, $7{:}3$, $6{:}4$ và 5 hạt giống ngẫu nhiên $\{0,\ldots,4\}$, tổng cộng 15 phân hoạch. Mỗi phân hoạch được sinh một lần, lưu vào tệp \texttt{.npz} (theo nhãn index của bảng đã làm sạch) và dùng chung cho mọi mô hình để so sánh công bằng. Chỉ có hai tập: huấn luyện và kiểm định; không có tập kiểm tra riêng. Mọi phép biến đổi học tham số (scaler, PCA, FAMD, GMM, bộ lấy mẫu) chỉ được fit trên tập huấn luyện. Kích thước và tỉ lệ vỡ nợ (hạt giống 0; các hạt giống còn lại có cùng kích thước) cho ở Bảng~\ref{tab:p3-split}: nhờ phân tầng, tỉ lệ vỡ nợ gần như không đổi ($22{,}12$--$22{,}13\%$) ở mọi tập.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Kích thước các phân hoạch và tỉ lệ vỡ nợ.}
+  \label{tab:p3-split}
+  % nguồn: notebooks/01_preprocess.ipynb (nhánh origin/synaamin/derived-split-stats) cell 18, plan/report-outline-nhom.md 3.4
+  \begin{tabular}{lrrcc}
+    \toprule
+    Tỉ lệ & $n_{\text{train}}$ & $n_{\text{val}}$ & Vỡ nợ (train) & Vỡ nợ (val) \\
+    \midrule
+    $8{:}2$ & 23\,972 & 5\,993  & 22,13\% & 22,13\% \\
+    $7{:}3$ & 20\,975 & 8\,990  & 22,13\% & 22,12\% \\
+    $6{:}4$ & 17\,979 & 11\,986 & 22,13\% & 22,13\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Pipeline mã hóa và chuẩn hóa}
+\label{subsec:p3-pipeline}
+% nguồn: src/preprocess.py::build_preprocessor, signed_log; plan/report-outline-nhom.md 3.2; docs/progress.md #8
+Hàm \texttt{build\_preprocessor} dựng một pipeline hai bước, chỉ fit trên tập huấn luyện:
+\begin{enumerate}[nosep]
+  \item \textbf{Biến đổi theo cột}: one-hot ba biến phân loại \texttt{SEX}, \texttt{EDUCATION}, \texttt{MARRIAGE} ($2+4+3=9$ cột; nhãn lạ ở tập kiểm định được mã thành vector 0); áp dụng hàm log có dấu
+  \begin{equation}
+    \operatorname{slog}(x)=\operatorname{sign}(x)\,\ln(1+|x|) \label{eq:p3-slog}
+  \end{equation}
+  cho 13 cột tiền (\texttt{LIMIT\_BAL}, \texttt{BILL\_AMT1..6}, \texttt{PAY\_AMT1..6}); giữ nguyên \texttt{AGE}, \texttt{PAY\_1..6} (dạng số thứ bậc) và 4 đặc trưng dẫn xuất;
+  \item \textbf{StandardScaler} trên toàn bộ cột, đưa về trung bình 0 và độ lệch chuẩn 1 theo tập huấn luyện.
+\end{enumerate}
+Đầu ra có $9 + 24 = 33$ chiều, trong đó 24 cột số gồm 20 cột gốc ($13+1+6$) và 4 cột dẫn xuất. Khi tắt đặc trưng dẫn xuất (cờ \texttt{use\_derived}), còn 29 chiều. Hàm slog là lựa chọn phù hợp vì các cột tiền vừa lệch phải vừa có giá trị âm hoặc bằng 0; sau biến đổi, độ lệch của \texttt{PAY\_AMT2} giảm từ $30{,}4$ xuống $-1{,}2$ (Hình~\ref{fig:p3-scale}). Lưu ý Hình~\ref{fig:p3-scale} chỉ mang tính mô tả và được tính bằng scaler fit trên toàn bộ dữ liệu; pipeline dùng cho mô hình luôn fit riêng trên từng tập huấn luyện.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{hist_before_after_scaling.png}
+  \caption{Phân phối trước và sau slog và chuẩn hóa (minh họa, scaler fit trên toàn bộ dữ liệu).}
+  \label{fig:p3-scale}
+\end{figure}
+
+\subsection{Các phương án cân bằng dữ liệu}
+\label{subsec:p3-canbang}
+% nguồn: src/balancing.py (docstring, make_smotenc); configs/experiment.yaml; README.md; notebooks/03b_balancing.ipynb
+Vì nhãn lệch khoảng $3{,}5:1$, chúng em thử ba phương án (kịch bản K2), tất cả chỉ tác động lên tập huấn luyện:
+\begin{description}[nosep]
+  \item[B0 (không xử lý)] giữ nguyên dữ liệu huấn luyện;
+  \item[B1 (trọng số lớp)] đặt \texttt{class\_weight="balanced"}, tức tăng trọng số lỗi của lớp vỡ nợ trong hàm mất mát. Chỉ áp dụng cho mô hình có tham số này (Logistic, SVM); Naive Bayes Gauss không có nên bỏ B1;
+  \item[B2 (SMOTENC)] sinh mẫu tổng hợp cho lớp vỡ nợ bằng SMOTE cho dữ liệu hỗn hợp số và phân loại~\cite{chawla2002} (\texttt{sampling\_strategy}\,$=1{,}0$), đưa tỉ lệ hai lớp về $1{:}1$.
+\end{description}
+Bộ lấy mẫu B2 được đặt \emph{trước} bộ mã hóa trong một \texttt{imblearn.pipeline.Pipeline}, vì SMOTENC cần ba cột phân loại còn nguyên dạng (chỉ định theo tên cột); nếu đặt sau one-hot, các cột nhị phân đã bị chuẩn hóa thành số thực và không còn là phân loại. Bộ lấy mẫu chỉ chạy khi \texttt{fit}, nên tập kiểm định không bao giờ bị lấy mẫu lại, và trong kiểm định chéo 5 lớp nó chỉ chạy trên phần huấn luyện của từng fold.
+
+Cách làm này có hai hạn chế đã biết: (i) SMOTENC ép các cột về kiểu số nguyên nên giá trị nội suy bị cắt tròn, và 4 đặc trưng dẫn xuất bị nội suy riêng thay vì tính lại từ cột gốc; (ii) vì chạy trên dữ liệu thô, các cột tiền có giá trị lớn chi phối khoảng cách trong tìm láng giềng gần nhất. Ảnh hưởng của hai hạn chế này được đánh giá là thấp vì phương án cuối cùng không dùng B2. Kết quả so sánh B0/B1/B2 được trình bày ở mục~\ref{sec:p5}.

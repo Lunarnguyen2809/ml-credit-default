@@ -1,0 +1,109 @@
+\section{Giảm chiều và trực quan hóa}\label{sec:p4}
+
+Mọi phép giảm chiều dưới đây được khớp (fit) chỉ trên tập huấn luyện (train), sau đó mới áp lên tập kiểm định (validation); chia 7:3 có phân tầng theo nhãn, seed 0. Trong tiền xử lý, các cột tiền được biến đổi signed-log rồi cùng các biến số khác chuẩn hóa bằng \texttt{StandardScaler}; các biến phân loại được mã hóa one-hot~\cite{sklearn2011}. Ma trận đầu vào có 33 chiều: 24 cột số (20 gốc + 4 dẫn xuất) và 9 cột one-hot (SEX 2, EDUCATION 4, MARRIAGE 3). % nguồn: plan/bao-cao-phan4-nhap.md
+
+\subsection{PCA}\label{sec:p4-pca}
+
+PCA tìm các hướng có phương sai lớn nhất, nên nhạy với thang đo~\cite{jolliffe2016,hastie2009}. Nếu không chuẩn hóa, các cột số tiền (\texttt{BILL\_AMT}, \texttt{PAY\_AMT}) với đơn vị rất lớn sẽ chiếm gần hết phương sai và các thành phần chỉ phản ánh đơn vị đo. Vì vậy chúng em chuẩn hóa các biến số trước, và với biến phân loại (SEX, EDUCATION, MARRIAGE) thì dùng one-hot để PCA nhận được đầu vào số.
+
+Với 33 chiều, 11 thành phần (TP) giữ được 81,8\% phương sai. Cần 11 TP để đạt 80\% và 15 TP để đạt 90\%. TP đầu tiên (PC1) chiếm 28,1\% (Hình~\ref{fig:p4-scree}a). % nguồn: results/reduce_compare.csv (0,818; 11; 15), notebooks/02_reduce.ipynb (0,2811)
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{pca_scree.png}
+    \caption{PCA: phương sai từng TP và tích lũy}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{famd_scree.png}
+    \caption{FAMD: quán tính từng TP và tích lũy}
+  \end{subfigure}
+  \caption{Scree plot của PCA và FAMD (mục~\ref{sec:p4-famd}).}
+  \label{fig:p4-scree}
+\end{figure}
+
+Ý nghĩa ba TP đầu, đọc qua loadings (Hình~\ref{fig:p4-loadings}):
+\begin{itemize}[nosep]
+  \item \textbf{PC1: quy mô dư nợ.} Khối \texttt{BILL\_AMT} đóng góp 42\%; năm cột \texttt{BILL\_AMT} có loading lớn nhất nằm trong khoảng 0,78--0,84. % nguồn: reduce_compare.csv (0,418); 02_reduce.ipynb (0,775-0,840). Bản nháp ghi 0,81-0,84, đã sửa
+  \item \textbf{PC2: trạng thái trả nợ.} Khối \texttt{PAY} đóng góp 33\% và khối \texttt{PAY\_AMT} 35\%; loading của \texttt{N\_LATE} (số kỳ trễ) là 0,75. % nguồn: reduce_compare.csv (0,332; 0,348), 02_reduce.ipynb (0,752)
+  \item \textbf{PC3: hồ sơ khách hàng.} Khối này đóng góp 99,4\%, chủ yếu là \texttt{MARRIAGE\_2} và \texttt{MARRIAGE\_1} với loading ngược dấu nhau (0,93 và $-0{,}92$), cùng \texttt{AGE}. % nguồn: reduce_compare.csv (0,9939), 02_reduce.ipynb (0,930; -0,916). Bản nháp ghi ±0,92, đã chỉnh
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{pca_loadings.png}
+  \caption{Loadings của ba TP đầu theo khối biến.}
+  \label{fig:p4-loadings}
+\end{figure}
+
+Về liên hệ với nhãn: PC2 là thành phần liên quan nhãn rõ nhất, với AUC đơn biến 0,737 và Cohen's $d$ 0,92. Khi chia PC2 thành 10 khoảng phân vị, tỉ lệ vỡ nợ tăng gần đơn điệu từ 8,2\% lên 58,1\% (Hình~\ref{fig:p4-rate}). PC1, dù lớn nhất về phương sai, chỉ có AUC 0,589. Nghĩa là hướng biến thiên mạnh nhất (quy mô dư nợ) không phải hướng mang nhiều thông tin về vỡ nợ nhất (hành vi trả nợ). Không cặp TP nào tách hai lớp thành cụm riêng (biểu đồ cặp \texttt{pca\_pairwise.png}). % nguồn: 02_reduce.ipynb (0,737; 0,924; 0,082; 0,581; 0,589)
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{pca_label_default_rate.png}
+  \caption{Tỉ lệ vỡ nợ theo 10 khoảng phân vị của từng TP 1--5 (PC2 tăng rõ nhất).}
+  \label{fig:p4-rate}
+\end{figure}
+
+\subsection{FAMD}\label{sec:p4-famd}
+
+FAMD (Factor Analysis of Mixed Data)~\cite{pages2014,prince_lib} dành cho dữ liệu hỗn hợp: biến số được chuẩn hóa như PCA, biến phân loại được mã hóa kiểu MCA, nên mỗi biến phân loại được xử lý như một biến thay vì nhiều cột one-hot độc lập. Ở đây có 24 cột số và 3 biến phân loại, tổng quán tính là 30 (24 từ biến số, 6 từ biến phân loại). Mười một TP (kí hiệu F1, F2, \dots) giữ 80,6\% quán tính; cần 11 TP cho 80\% và 16 TP cho 90\%; F1 chiếm 30,8\% (Hình~\ref{fig:p4-scree}b). % nguồn: reduce_compare.csv (0,8056; 11; 16), 02_reduce.ipynb (0,3083)
+
+Ý nghĩa của các trục gần với PCA ở hai trục đầu: F1 $\approx$ PC1 (quy mô dư nợ); F2 $\approx$ PC2 (trạng thái trả nợ, \texttt{N\_LATE} có loading 0,76). F2 cũng có AUC 0,737, và tỉ lệ vỡ nợ theo phân vị F2 đi từ 8,1\% đến 58,7\%. Khác biệt xuất hiện ở F3, đây là trục xu hướng trễ (\texttt{LATE\_TREND}, loading $-0{,}77$) và các biến dẫn xuất đóng góp 52\%, trong khi PC3 của PCA thuần là hồ sơ (99,4\%). % nguồn: 02_reduce.ipynb (0,760; 0,737; 0,081; 0,587; -0,773), reduce_compare.csv (0,5188)
+
+Ở FAMD không còn thành phần riêng cho MARRIAGE như PC3 của PCA. Chúng em cho rằng có thể do FAMD coi SEX/EDUCATION/MARRIAGE là 3 biến (quán tính 6) thay vì 9 cột one-hot như PCA, nhưng điều này chưa được kiểm chứng riêng. Các hình FAMD tương ứng có tên \texttt{famd\_loadings.png}, \texttt{famd\_label\_default\_rate.png}.
+
+\subsection{So sánh PCA và FAMD}\label{sec:p4-sosanh}
+
+Để so sánh công bằng, chúng em cố định cùng một lần chia (7:3, seed 0) và cùng 11 TP, rồi huấn luyện hồi quy logistic trên các TP và đánh giá trên validation.
+
+\begin{table}[htbp]
+  \centering
+  \caption{So sánh PCA và FAMD với 11 TP (một lần chia 7:3, seed 0, đánh giá trên validation).}
+  \label{tab:p4-sosanh}
+  \begin{tabular}{lcc}
+    \toprule
+    Chỉ số & PCA & FAMD \\
+    \midrule
+    Phương sai / quán tính tích lũy 11 TP & 0,818 & 0,806 \\
+    Số TP đạt 80\% / 90\% & 11 / 15 & 11 / 16 \\
+    AUC đơn biến lớn nhất (TP2) & 0,737 & 0,737 \\
+    AUC đơn biến trung bình 11 TP & 0,561 & 0,545 \\
+    Logistic trên 11 TP, ROC-AUC / PR-AUC & 0,7428 / 0,4842 & 0,7431 / 0,4847 \\
+    TP3 & Hồ sơ 99,4\% & Dẫn xuất 51,9\% \\
+    \bottomrule
+  \end{tabular}
+  % nguồn: results/reduce_compare.csv
+\end{table}
+
+Lưu ý: phương sai của PCA (trên 33 chiều có one-hot) và quán tính của FAMD (trên 30 chiều hỗn hợp) khác thang đo, nên 81,8\% so với 80,6\% không có nghĩa PCA giữ thông tin tốt hơn.
+
+Hai phương pháp gần như tương đương: chênh ROC-AUC và PR-AUC dưới 0,001, tức nằm trong nhiễu của một lần chia. Làm mốc, hồi quy logistic trên cả 33 chiều đã chuẩn hóa, cùng tập validation, đạt ROC-AUC 0,750 và PR-AUC 0,500. Như vậy giữ hơn 80\% phương sai vẫn làm mất một ít khả năng dự đoán (0,750 xuống 0,743), nhất quán với quan sát ở PC1 so với PC2: phương sai lớn không đồng nghĩa với liên quan nhãn. % nguồn: notebooks/02c_compare_reduce.ipynb (0,750/0,500), results/results_logistic.csv (0,7499/0,4998)
+
+Kết luận: do hiệu năng ngang nhau, PCA đơn giản hơn và đã có sẵn trong pipeline, chúng em chọn PCA 11 chiều cho các phần sau. FAMD có lợi thế dễ giải thích hơn một chút (F3 là trục xu hướng trễ, có ý nghĩa nghiệp vụ), nhưng điều đó không đổi được hiệu năng. FAMD vẫn là phương án đối chứng; thí nghiệm đối chứng \#24 (đặt FAMD thay PCA trong pipeline phân loại) hiện chưa có kết quả.
+
+\subsection{t-SNE}\label{sec:p4-tsne}
+
+t-SNE~\cite{vandermaaten2008} được dùng chỉ để quan sát cấu trúc cục bộ, trên 5\,000 điểm train lấy mẫu với seed 0, chạy trên ba biểu diễn: 33 chiều đã chuẩn hóa, 11 TP của PCA và 11 TP của FAMD (Hình~\ref{fig:p4-tsne}); biểu diễn có trên 30 chiều (tức 33 chiều) được PCA xuống 30 chiều trước khi chạy t-SNE. Cả ba đều không cho thấy hai lớp tách thành nhóm riêng: điểm vỡ nợ phần lớn lẫn trong điểm không vỡ nợ, chỉ vài vùng nghiêng về vỡ nợ. Cần lưu ý khoảng cách và kích thước cụm trong t-SNE không có ý nghĩa định lượng nên chúng em không suy diễn từ chúng, và t-SNE không được dùng làm đầu vào cho mô hình. % nguồn: src/reduce.py (plot_tsne)
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.32\textwidth}
+    \includegraphics[width=\linewidth]{tsne_raw.png}
+    \caption{33 chiều chuẩn hóa}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}
+    \includegraphics[width=\linewidth]{tsne_pca.png}
+    \caption{11 TP của PCA}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}
+    \includegraphics[width=\linewidth]{tsne_famd.png}
+    \caption{11 TP của FAMD}
+  \end{subfigure}
+  \caption{t-SNE trên mẫu 5\,000 điểm train, tô màu theo nhãn.}
+  \label{fig:p4-tsne}
+\end{figure}
+
+\paragraph{Hạn chế.} Kết quả dựa trên một lần chia 7:3 với seed 0, không có khoảng tin cậy; chênh lệch nhỏ như 0,0003 giữa PCA và FAMD không nên được hiểu là có ý nghĩa thống kê. t-SNE chạy trên mẫu con 5\,000 điểm.

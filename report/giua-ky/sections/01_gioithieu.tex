@@ -1,0 +1,37 @@
+\section{Giới thiệu}\label{sec:p1-gioithieu}
+
+\subsection{Bài toán và dữ liệu}\label{subsec:p1-baitoan}
+% nguồn: plan/report-outline-nhom.md Phần 1, 3.1, 3.2; README.md
+Bài toán của chúng em là \emph{phân loại nhị phân}: dựa vào hồ sơ và lịch sử thanh toán sáu tháng của một chủ thẻ tín dụng, dự đoán khách có vỡ nợ (không trả đúng hạn) ở tháng kế tiếp hay không. Dữ liệu là bộ \emph{Default of Credit Card Clients} của Yeh và Lien~\cite{yeh2009}, lưu trên kho UCI~\cite{uci_default}, thu thập tại một ngân hàng ở Đài Loan từ tháng 4 đến tháng 9 năm 2005. Bộ dữ liệu gồm 30\,000 mẫu và 23 thuộc tính (hạn mức tín dụng, giới tính, học vấn, hôn nhân, tuổi, trạng thái trả nợ \texttt{PAY\_1..6}, số dư hóa đơn \texttt{BILL\_AMT1..6} và số tiền đã trả \texttt{PAY\_AMT1..6}), nhãn nhị phân \texttt{default}, tỉ lệ vỡ nợ khoảng 22,1\%.
+
+Chúng em chọn bài toán này vì hai đặc điểm làm cho việc so sánh mô hình có nội dung:
+\begin{itemize}[nosep]
+  \item \textbf{Mất cân bằng lớp}: sau làm sạch (29\,965 dòng) có 23\,335 mẫu không vỡ nợ (77,9\%) so với 6\,630 mẫu vỡ nợ (22,1\%), tức khoảng 3,5\,:\,1. Một bộ phân loại luôn đoán ``không vỡ nợ'' đã đạt độ chính xác 77,9\%, nên độ chính xác không phản ánh chất lượng; chúng em dùng PR-AUC và F1 của lớp vỡ nợ làm thước đo chính (mục~\ref{subsec:p2-metric}).
+  \item \textbf{Dữ liệu hỗn hợp}: có cả biến số (tiền, tuổi, mức trễ hạn) lẫn biến phân loại (giới tính, học vấn, hôn nhân). Điều này đặt ra câu hỏi cách giảm chiều và cách mã hóa phù hợp (PCA trên dữ liệu one-hot so với FAMD).
+\end{itemize}
+
+\subsection{Câu hỏi nghiên cứu và phạm vi báo cáo giữa kỳ}\label{subsec:p1-rq}
+% nguồn: plan/report-outline-nhom.md Phần 1.2; docs/plan.md §7.2
+Đề tài đặt ra hai câu hỏi:
+\begin{description}[leftmargin=2.2em,style=nextline]
+  \item[RQ1] Mô hình \emph{sinh} (Naive Bayes) và mô hình \emph{phân biệt} (hồi quy logistic, SVM) khác nhau thế nào về chất lượng dự đoán, và việc giảm chiều (33 chiều so với 11 chiều thành phần chính) ảnh hưởng đến từng loại ra sao?
+  \item[RQ2] Điểm số (score) của các mô hình phân biệt có thể được xấp xỉ bằng một mô hình hồi quy đơn giản đến mức nào?
+\end{description}
+\textbf{Phạm vi báo cáo giữa kỳ.} Báo cáo này viết theo khuôn báo cáo cuối kỳ nhưng mới trình bày phần đã hoàn thành: dữ liệu và tiền xử lý, giảm chiều (PCA, FAMD, t-SNE) và kết quả phân loại của hai mô hình Naive Bayes và hồi quy logistic, nên mới trả lời được RQ1 cho hai mô hình này. SVM và RQ2 (hồi quy trên score) thuộc giai đoạn cuối kỳ; chúng em chỉ nêu hướng ở mục~\ref{sec:p6}.
+
+\subsection{Quy trình thực nghiệm}\label{subsec:p1-pipeline}
+% nguồn: docs/plan.md §3, §6; src/preprocess.py (build_preprocessor), configs/experiment.yaml
+Toàn bộ thí nghiệm đi theo một quy trình duy nhất:
+\begin{enumerate}[nosep]
+  \item \textbf{Làm sạch}: đổi tên \texttt{PAY\_0} thành \texttt{PAY\_1}, gộp các mức hiếm của \texttt{EDUCATION} và \texttt{MARRIAGE}, loại bản ghi trùng (30\,000 xuống 29\,965 dòng).
+  \item \textbf{Đặc trưng dẫn xuất}: thêm 4 cột tính từ cùng một dòng (\texttt{UTIL\_RATIO}, \texttt{PAY\_RATIO}, \texttt{N\_LATE}, \texttt{LATE\_TREND}), nên không rò rỉ nhãn.
+  \item \textbf{Chia dữ liệu}: ba tỉ lệ train/validation (8:2, 7:3, 6:4) $\times$ năm seed, phân tầng theo nhãn, cho 15 phân hoạch dùng chung cho mọi mô hình.
+  \item \textbf{Tiền xử lý}: one-hot ba biến phân loại, \texttt{signed\_log} cho 13 cột tiền, chuẩn hóa \texttt{StandardScaler}; đầu ra 33 chiều.
+  \item \textbf{Giảm chiều (tùy chọn)}: PCA xuống 11 chiều (một phần ba số chiều gốc).
+  \item \textbf{Mô hình}: Naive Bayes Gauss và hồi quy logistic, dò siêu tham số bằng CV 5-fold tối ưu PR-AUC.
+  \item \textbf{Đánh giá}: PR-AUC, F1, ROC-AUC, Brier, ECE trên tập kiểm định, ngưỡng quyết định chọn trên dự đoán out-of-fold của tập huấn luyện.
+\end{enumerate}
+Hai quy ước được giữ xuyên suốt. Thứ nhất, chỉ có hai tập là train và \emph{validation} (tập kiểm định); chúng em không dùng tập test riêng, nên mọi con số trong báo cáo là số trên tập kiểm định. Thứ hai, mọi bước có học tham số (scaler, one-hot, PCA, FAMD, bộ lấy mẫu lại, ngưỡng) chỉ được \emph{fit trên train}; tập kiểm định chỉ đi qua phép \emph{transform}. Nhờ đó không có thông tin của tập kiểm định lọt vào quá trình huấn luyện.
+
+\subsection{Bố cục báo cáo}\label{subsec:p1-bocuc}
+Mục~\ref{sec:p2-lythuyet} tóm tắt lý thuyết của những phương pháp được dùng. Mục~\ref{sec:p3} mô tả dữ liệu, khám phá dữ liệu, đặc trưng dẫn xuất và cách chia. Mục~\ref{sec:p4} trình bày PCA, FAMD và t-SNE. Mục~\ref{sec:p5} báo cáo kết quả phân loại với Naive Bayes và hồi quy logistic. Mục~\ref{sec:p6} nêu tiến độ và hướng tiếp tục đến cuối kỳ.
