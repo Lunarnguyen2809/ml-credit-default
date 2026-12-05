@@ -227,7 +227,7 @@ Hoặc chạy lại `notebooks/02_eda.ipynb`. Hình ghi đè vào `results/figur
 Mã nguồn LaTeX ở `report/giua-ky/` (`main.tex`, `sections/*.tex`, `refs.bib`); bản PDF dựng sẵn là `report/giua-ky/main.pdf`.
 
 - Cần XeLaTeX (MiKTeX hoặc TeX Live) và `bibtex`.
-- Chạy: `bash report/giua-ky/build.sh` (xelatex → bibtex → xelatex ×2). Script đang trỏ đến đường dẫn MiKTeX trên máy Windows; máy khác sửa biến `BIN` trong script.
+- Chạy: `bash report/giua-ky/build.sh` (xelatex → bibtex → xelatex ×2). Script dùng `xelatex`/`bibtex` trong PATH; nếu không có thì thử đường dẫn MiKTeX mặc định trên Windows (chỉ truyền `--enable-installer` khi là MiKTeX).
 - Hình đọc từ `results/figures/`.
 
 ## 6. Script tạo issue
