@@ -1,7 +1,7 @@
 numpy>=1.26
-pandas>=2.1
+pandas>=2.2
 scipy>=1.11
-scikit-learn>=1.4,<1.10
+scikit-learn>=1.5.1,<1.10
 imbalanced-learn>=0.12
 prince>=0.23,<0.24  # famd_transform dùng thuộc tính nội bộ của prince (đã test với 0.23.x)
 xlrd>=2.0
