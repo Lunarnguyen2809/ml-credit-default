@@ -74,7 +74,7 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 - (#21, Bích) Phân cụm bỏ qua nhãn; nhãn chỉ dùng để đánh giá (tỉ lệ vỡ nợ từng cụm, chi-bình phương, ARI, NMI).
 - (#22, Bích) K1b (7:3, 33 chiều, ngưỡng oof): NB và Logistic bỏ sót chung khoảng 91% false negative (788 trên 864 và 863); NB dự đoán thấp xác suất vỡ nợ (xác suất trung bình 0,140 so với tỉ lệ thật 0,221, ECE 0,091), Logistic được hiệu chuẩn tốt (ECE 0,015).
 - (#8, #21, Bích) Hình lưu trong `results/figures/`, notebook chèn bằng link markdown, không nhúng base64; nhận xét theo số thật sau khi chạy.
-- (#13, Bích) Naive Bayes: lưới `var_smoothing` mở rộng tới 10 (lưới cũ tới 0,1 thì cả 30 lượt đều chọn biên 0,1). Bảng so sánh cuối dùng `thr_source="oof"` (ngưỡng F1 từ dự đoán out-of-fold, không nhìn nhãn validation); ưu tiên metric không phụ thuộc ngưỡng (PR-AUC, ROC-AUC, Brier), F1@0,5 chỉ là cột phụ.
+- (#13, Bích) Naive Bayes: lưới `var_smoothing` mở rộng tới 10 (lưới cũ tới 0,1 thì cả 30 lượt đều chọn biên 0,1). K1 đã chạy lại với `thr_source="oof"` (#22; trước đó `val`, lạc quan; PR-AUC, ROC-AUC, Brier không đổi, chỉ `thr_f1` và `val_opt_*` đổi). Bảng so sánh cuối dùng `thr_source="oof"` (ngưỡng F1 từ dự đoán out-of-fold, không nhìn nhãn validation); ưu tiên metric không phụ thuộc ngưỡng (PR-AUC, ROC-AUC, Brier), F1@0,5 chỉ là cột phụ.
 
 ## 4. Cách cập nhật
 

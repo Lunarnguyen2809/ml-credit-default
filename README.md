@@ -148,7 +148,7 @@ Tên `01_preprocess` và `06_two_stage` lấy từ kế hoạch; tên `02_eda`, 
 | `02_eda` | EDA: thống kê từng trường, tương quan, 7 hình trong `results/figures/` |
 | `02_reduce` | PCA, FAMD (xong, 10 hình `pca_*`, `famd_*`) |
 | `02c_compare_reduce` | #12: bảng so sánh PCA–FAMD tại 11 thành phần (`results/reduce_compare.csv`), t-SNE 2 chiều chỉ để nhìn (3 hình `tsne_*`) |
-| `03_naive_bayes` | K1 riêng cho Naive Bayes (30 lượt, #13): bảng mean ± std, overfit, validation/learning curve, calibration; **tách biệt** với `03_classify` chung |
+| `03_naive_bayes` | K1 riêng cho Naive Bayes (30 lượt, #13, `thr_source="oof"` từ #22): bảng mean ± std, overfit, validation/learning curve, calibration; **tách biệt** với `03_classify` chung |
 | `03_logistic` | K1 riêng cho Logistic Regression (30 lượt, #14, `thr_source="oof"`): bảng mean ± std, C/penalty được chọn, kiểm tra hội tụ, overfit, validation curve theo C (L1 vs L2), learning curve, so với NB |
 | `03_svm_rbf` | K1 riêng cho SVM RBF (30 lượt, #20, thr_source="oof"): dò C, gamma trên mẫu con 10.000, bảng mean ± std, C/gamma được chọn, overfit, nhiệt đồ CV, so với NB và Logistic; bỏ learning curve vì chi phí O(n²) |
 | `03_classify` | K1, K2, K3, K4, K7 |
