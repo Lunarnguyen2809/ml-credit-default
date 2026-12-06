@@ -16,7 +16,7 @@ Mục này báo cáo kết quả của Naive Bayes Gauss (NB) và hồi quy logi
 \centering
 \caption{Kịch bản K1 trên tập kiểm định, trung bình $\pm$ std qua 5 seed. F1 là F1 của lớp vỡ nợ ở ngưỡng tối ưu chọn trên out-of-fold của train.}\label{tab:p5:main}
 \small
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}llllll@{}}
 \toprule
 Mô hình & Tỉ lệ, dạng & PR-AUC & ROC-AUC & F1 & Brier \\
@@ -48,25 +48,25 @@ Có bốn nhận xét. (i) Đổi tỉ lệ chia gần như không đổi kết 
 \begin{figure}[htbp]
 \centering
 \begin{subfigure}[t]{\textwidth}\centering
-\includegraphics[width=\linewidth]{nb_validation_curve.png}
+\includegraphics[width=\linewidth,height=4.6cm,keepaspectratio]{nb_validation_curve.png}
 \caption{NB: validation curve theo \texttt{var\_smoothing}.}
 \end{subfigure}
 
 \medskip
 \begin{subfigure}[t]{0.42\textwidth}\centering
-\includegraphics[width=\linewidth]{nb_learning_curve.png}
+\includegraphics[width=\linewidth,height=4.6cm,keepaspectratio]{nb_learning_curve.png}
 \caption{NB: learning curve (33 chiều).}
 \end{subfigure}
 
 \medskip
 \begin{subfigure}[t]{\textwidth}\centering
-\includegraphics[width=\linewidth]{logistic_validation_curve.png}
+\includegraphics[width=\linewidth,height=4.6cm,keepaspectratio]{logistic_validation_curve.png}
 \caption{Logistic: validation curve theo $C$ (L1, L2).}
 \end{subfigure}
 
 \medskip
 \begin{subfigure}[t]{\textwidth}\centering
-\includegraphics[width=\linewidth]{logistic_learning_curve.png}
+\includegraphics[width=\linewidth,height=4.6cm,keepaspectratio]{logistic_learning_curve.png}
 \caption{Logistic: learning curve (33 chiều và PCA 11).}
 \end{subfigure}
 \caption{Validation curve và learning curve (tỉ lệ 7:3, seed 0, PR-AUC, CV 5 fold trên train).}\label{fig:p5:curves}
@@ -110,7 +110,7 @@ NB, PCA 11 & B2 & $0{,}4911$ & $0{,}7387$ & $0{,}4731$ & $0{,}7355$ & $0{,}5198$
 % nguồn: results/results_balancing.csv (scenario K2; val_pr_auc, val_roc_auc, val_f1, val_recall, val_opt_f1), tính lại bằng pandas, khớp outline mục 3.6
 \end{table}
 
-\paragraph{Kết luận: chọn B0 kèm ngưỡng tối ưu.} Ở ngưỡng $0{,}5$, B1 và B2 kéo recall của logistic 33 chiều từ $0{,}30$ lên khoảng $0{,}60$ và F1 từ $0{,}40$ lên $0{,}52$, nên thoạt nhìn có vẻ hữu ích. Nhưng khi chọn ngưỡng theo out-of-fold thì cả ba phương án đều cho F1 $\approx0{,}52$--$0{,}53$: B1/B2 chỉ dời điểm cắt, không tạo thêm thông tin phân biệt, và PR-AUC (chỉ phụ thuộc thứ hạng) xác nhận điều đó. Hiệu ghép theo seed so với B0: logistic 33 chiều B1 thấp hơn $0{,}0023\pm0{,}0009$ ở 5/5 seed; B2 $0{,}0000\pm0{,}0009$ (hơn B0 ở 2/5 seed), tức hòa; NB 33 chiều B2 thấp hơn $0{,}0150\pm0{,}0030$ ở 5/5 seed, vì mẫu tổng hợp làm xác suất của NB lệch thêm và ROC-AUC giảm $0{,}7497\to0{,}7134$. Brier cũng xấu đi rõ ($0{,}141\to0{,}192$ với B1 và $0{,}202$ với B2 ở logistic 33 chiều). SMOTENC có hai giới hạn đã biết: (i) \texttt{imblearn} ép các cột về kiểu gốc nên chỉ các cột kiểu số nguyên của dữ liệu gốc (\texttt{PAY\_1..6}, \texttt{BILL\_AMT}, \texttt{PAY\_AMT}, \texttt{LIMIT\_BAL}, \texttt{AGE}) và \texttt{N\_LATE} bị cắt tròn sau khi nội suy, còn ba cột dẫn xuất kiểu thực (\texttt{UTIL\_RATIO}, \texttt{PAY\_RATIO}, \texttt{LATE\_TREND}) không bị cắt, nhưng cả 4 cột dẫn xuất đều được nội suy riêng thay vì tính lại từ cột gốc; (ii) chạy trên dữ liệu thô nên các cột tiền lớn chi phối khoảng cách láng giềng. Do đã chọn B0 nên ảnh hưởng của các giới hạn này thấp. Cân bằng lớp chưa được xét cho SVM. % nguồn: results/results_balancing.csv (hiệu ghép theo seed tính lại, khớp outline mục 3.6; val_brier logistic full B0 0,1414, B1 0,1923, B2 0,2021); notebooks/03b_balancing.ipynb cell giới hạn (dtype int64 giữ nguyên ở PAY_1, N_LATE, AGE), src/preprocess.py::add_derived_features
+\paragraph{Kết luận: chọn B0 kèm ngưỡng tối ưu.} Ở ngưỡng $0{,}5$, B1 và B2 kéo recall của logistic 33 chiều từ $0{,}30$ lên khoảng $0{,}60$ và F1 từ $0{,}40$ lên $0{,}52$, nên thoạt nhìn có vẻ hữu ích. Nhưng khi chọn ngưỡng theo out-of-fold thì cả ba phương án đều cho F1 $\approx0{,}52$--$0{,}53$: B1/B2 chỉ dời điểm cắt, không tạo thêm thông tin phân biệt, và PR-AUC (chỉ phụ thuộc thứ hạng) xác nhận điều đó. Hiệu ghép theo seed so với B0: logistic 33 chiều B1 thấp hơn $0{,}0023\pm0{,}0009$ ở 5/5 seed; B2 $0{,}0000\pm0{,}0009$ (hơn B0 ở 2/5 seed), tức hòa; NB 33 chiều B2 thấp hơn $0{,}0150\pm0{,}0030$ ở 5/5 seed, vì mẫu tổng hợp làm xác suất của NB lệch thêm và ROC-AUC giảm $0{,}7497\to0{,}7134$. Brier cũng xấu đi rõ ($0{,}141\to0{,}192$ với B1 và $0{,}202$ với B2 ở logistic 33 chiều). SMOTENC có hai giới hạn đã biết: (i) \texttt{imblearn} ép các cột về kiểu gốc nên chỉ các cột kiểu số nguyên của dữ liệu gốc (\texttt{PAY\_1..6}, \texttt{BILL\_AMT}, \texttt{PAY\_AMT}, \texttt{LIMIT\_BAL}, \texttt{AGE}) và \texttt{N\_LATE} bị cắt về phía 0 sau khi nội suy, còn ba cột dẫn xuất kiểu thực (\texttt{UTIL\_RATIO}, \texttt{PAY\_RATIO}, \texttt{LATE\_TREND}) không bị cắt, nhưng cả 4 cột dẫn xuất đều được nội suy riêng thay vì tính lại từ cột gốc; (ii) chạy trên dữ liệu thô nên các cột tiền lớn chi phối khoảng cách láng giềng. Do đã chọn B0 nên ảnh hưởng của các giới hạn này thấp. Cân bằng lớp chưa được xét cho SVM. % nguồn: results/results_balancing.csv (hiệu ghép theo seed tính lại, khớp outline mục 3.6; val_brier logistic full B0 0,1414, B1 0,1923, B2 0,2021); notebooks/03b_balancing.ipynb cell giới hạn (dtype int64 giữ nguyên ở PAY_1, N_LATE, AGE), src/preprocess.py::add_derived_features
 
 \subsection{Đặc trưng dẫn xuất: 33 so với 29 chiều (K3)}\label{sec:p5:derived}
 
@@ -120,7 +120,7 @@ Kịch bản K3 (7:3, 5 seed, chỉ NB và logistic) so sánh 33 chiều, có 4 
 \centering
 \caption{K3, PR-AUC kiểm định từng seed (7:3). $\Delta$ là hiệu 33 $-$ 29 chiều.}\label{tab:p5:derived}
 \small
-\setlength{\tabcolsep}{5pt}
+\footnotesize\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}llccccccc@{}}
 \toprule
 Mô hình & Dạng & seed 0 & seed 1 & seed 2 & seed 3 & seed 4 & Trung bình & $\Delta$ (paired $t$) \\

@@ -64,4 +64,4 @@ rồi áp nguyên $t^{*}$ cho tập kiểm định (hàm \texttt{choose\_thresho
 
 \subsection{SVM nhân RBF}\label{subsec:p2-svm}
 % nguồn: configs/experiment.yaml grids.svm_rbf; src/models.py::build_svm_rbf; results/results_svm_rbf.csv (K1, 30 dòng, tune_subsample=10000)
-SVM nhân RBF là mô hình phân biệt phi tuyến; lưới dò là $C\in\{0{,}1;1;10\}$ và $\gamma\in\{\texttt{scale};0{,}01;0{,}1\}$. Vì chi phí huấn luyện cỡ $O(n^2)$, lưới được dò trên mẫu con phân tầng 10\,000 dòng rồi huấn luyện lại trên toàn bộ train. SVM xuất điểm \texttt{decision\_function} thay vì xác suất, nên không có Brier. Kịch bản K1 đã chạy xong (mục~\ref{sec:p5:main}); K2, mục 2.4(b) và hồi quy trên score cho SVM chưa chạy (mục~\ref{sec:p6}).
+SVM nhân RBF là mô hình phân biệt phi tuyến; lưới dò là $C\in\{0{,}1;1;10\}$ và $\gamma\in\{\texttt{scale};0{,}01;0{,}1\}$. Vì chi phí huấn luyện cỡ $O(n^2)$, lưới được dò trên mẫu con phân tầng 10\,000 dòng rồi huấn luyện lại trên toàn bộ train. SVM xuất điểm \texttt{decision\_function} thay vì xác suất, nên không có Brier. Kịch bản K1 đã chạy xong (mục~\ref{sec:p5:main}); K2, yêu cầu 2.4(b) của đề và hồi quy trên score cho SVM chưa chạy (mục~\ref{sec:p6}).
