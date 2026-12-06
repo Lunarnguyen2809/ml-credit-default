@@ -1,6 +1,6 @@
 # Tiến trình và ghi chú chung
 
-Cập nhật lần cuối 2026-11-30. Trạng thái thật xem GitHub (issue, PR, milestone); file này chỉ là bản tóm tắt cho cả nhóm.
+Cập nhật lần cuối 2026-12-04. Trạng thái thật xem GitHub (issue, PR, milestone); file này chỉ là bản tóm tắt cho cả nhóm.
 
 ## 1. Các đợt
 
@@ -37,12 +37,12 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | 12 | 2 | So sánh PCA và FAMD, thêm t-SNE | synaamin | đóng | #40 (đã merge) |
 | 13 | 3 | Naive Bayes | Bích | đóng | #38 |
 | 14 | 3 | Logistic Regression | synaamin | đóng | #44 (đã merge) |
-| 15 | 3 | So sánh tăng cường dữ liệu B0/B1/B2 | synaamin | mở (chờ SVM #20) | #45 (đã merge) |
-| 16 | 3 | So sánh có và không có đặc trưng dẫn xuất | Quỳnh Anh | mở | #42 (mở) |
+| 15 | 3 | So sánh tăng cường dữ liệu B0/B1/B2 | synaamin | mở | #45 (đã merge) |
+| 16 | 3 | So sánh có và không có đặc trưng dẫn xuất | Quỳnh Anh | đóng | #42 (đã merge) |
 | 17 | 4 | Báo cáo giữa kỳ | Quỳnh Anh | mở | - |
 | 18 | 4 | Slide giữa kỳ | Quỳnh Anh | mở | - |
 | 19 | 4 | README và kiểm tra tái lập | Quỳnh Anh | mở | - |
-| 20 | 5 | SVM RBF | Quỳnh Anh | mở | - |
+| 20 | 5 | SVM RBF | Quỳnh Anh | mở | #49 (mở) |
 | 21 | 5 | Phân cụm GMM và K-Means | Bích | đóng | #39 |
 | 22 | 5 | Mục 2.4(b): dự đoán so với thực tế | Bích | đang làm (NB + Logistic xong, SVM chờ #49) | (sắp mở) |
 | 23 | 5 | Mục 2.4(c): hồi quy trên score | synaamin | mở | #46 (mở) |
@@ -69,12 +69,12 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 ### Quyết định và lưu ý từ các issue đã xong
 - (#3, #4, Bích) `clean`: EDUCATION {0,5,6} gộp vào 4, MARRIAGE 0 gộp vào 3, gộp nhãn trước rồi mới loại trùng (35 dòng, còn 29 965; số trùng trước và sau gộp đều là 35); `clean()` không reset index nên split lưu nhãn `.index` và truy cập bằng `.loc`, không dùng `.iloc`; sao kê âm (`BILL_AMT < 0`) chỉ đếm, không loại; trả bản sao, không sửa đầu vào. Cột `PAY_0` đổi thành `PAY_1`, bỏ `ID`, nhãn tên `default`.
 - (#8, Bích) Histogram trước/sau chuẩn hóa trong EDA dùng bản tạm `signed_log` + `StandardScaler` fit trên toàn bộ, chỉ để mô tả, không dùng cho huấn luyện (có `TODO(#7)` trong `src/eda.py`: đổi sang `build_preprocessor` của #7).
-- (#10, #11, Bích) Giảm chiều: PCA chạy trên 33 chiều từ `build_preprocessor`; FAMD (prince) chạy trên dữ liệu hỗn hợp chưa one-hot, cột tiền qua `signed_log` để so sánh công bằng với PCA. FAMD phải ép cột số sang float (prince coi cột int là category). Transform val/test bằng `famd_transform` (hàm này đã dùng thống kê train `model.p_train_`), không dùng `.transform` của prince. `famd_transform` dựa vào thuộc tính nội bộ của prince nên `requirements.txt` pin `prince>=0.23,<0.24`; test đối chiếu với prince trên train ở `tests/test_reduce_core.py`.
+- (#10, #11, Bích) Giảm chiều: PCA chạy trên 33 chiều từ `build_preprocessor`; FAMD (prince) chạy trên dữ liệu hỗn hợp chưa one-hot, cột tiền qua `signed_log` để so sánh công bằng với PCA. FAMD phải ép cột số sang float (prince coi cột int là category). Transform val/test bằng `famd_transform` (hàm này đã dùng thống kê train `model.p_train_`), không dùng `.transform` của prince. `famd_transform` và `reduce.py` dựa vào thuộc tính nội bộ của prince (`num_scaler_`, `scaler_`, `column_weight_`, `svd_.V`, `one_hot_columns_`, `percentage_of_variance_`, `column_coordinates_`) nên `requirements.txt` pin `prince>=0.23,<0.24`; test đối chiếu với prince trên train ở `tests/test_reduce_core.py`.
 - (#21, Bích) GMM dễ suy biến (thành phần co về không gian con one-hot / PAY = 0, k = 9, 10 phụ thuộc khởi tạo). Cách xử lý: `reg_covar` 1e-2, `n_init` 5 dùng chung cho chọn k và fit cuối, chọn k theo độ ổn định giữa 5 seed (`k_stability`, `choose_k_stable`, ARI trung bình giữa các seed ≥ 0,8): k = 4, không theo BIC nhỏ nhất (BIC còn giảm tới k = 10), kiểm tra bằng `gmm_degeneracy`, `apply_mapping` cho validation. GMM của #21 không dùng làm tầng 1 của mô-đun 2 tầng: tầng 1 fit GMM riêng trên khối A, chỉ dùng lại hàm.
 - (#21, Bích) Phân cụm bỏ qua nhãn; nhãn chỉ dùng để đánh giá (tỉ lệ vỡ nợ từng cụm, chi-bình phương, ARI, NMI).
 - (#22, Bích) K1b (7:3, 33 chiều, ngưỡng oof): NB và Logistic bỏ sót chung khoảng 91% false negative (788 trên 864 và 863); NB dự đoán thấp xác suất vỡ nợ (xác suất trung bình 0,140 so với tỉ lệ thật 0,221, ECE 0,091), Logistic được hiệu chuẩn tốt (ECE 0,015).
 - (#8, #21, Bích) Hình lưu trong `results/figures/`, notebook chèn bằng link markdown, không nhúng base64; nhận xét theo số thật sau khi chạy.
-- (#13, Bích) Naive Bayes: lưới `var_smoothing` mở rộng tới 10 (lưới cũ tới 0,1 thì cả 30 lượt đều chọn biên 0,1). Bảng so sánh cuối dùng `thr_source="oof"` (ngưỡng F1 từ dự đoán out-of-fold, không nhìn nhãn validation); ưu tiên metric không phụ thuộc ngưỡng (PR-AUC, ROC-AUC, Brier), F1@0,5 chỉ là cột phụ.
+- (#13, Bích) Naive Bayes: lưới `var_smoothing` mở rộng tới 10 (lưới cũ tới 0,1 thì cả 30 lượt đều chọn biên 0,1). K1 đã chạy lại với `thr_source="oof"` (#22; trước đó `val`, lạc quan; PR-AUC, ROC-AUC, Brier không đổi, chỉ `thr_f1` và `val_opt_*` đổi). Bảng so sánh cuối dùng `thr_source="oof"` (ngưỡng F1 từ dự đoán out-of-fold, không nhìn nhãn validation); ưu tiên metric không phụ thuộc ngưỡng (PR-AUC, ROC-AUC, Brier), F1@0,5 chỉ là cột phụ.
 
 ## 4. Cách cập nhật
 
