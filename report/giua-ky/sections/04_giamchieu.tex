@@ -1,10 +1,10 @@
-\section{Giảm chiều và trực quan hóa}\label{sec:p4}
+\section{Giảm chiều, trực quan hóa và phân cụm}\label{sec:p4}
 
-Mọi phép giảm chiều dưới đây được khớp (fit) chỉ trên tập huấn luyện (train), sau đó mới áp lên tập kiểm định (validation); chia 7:3 có phân tầng theo nhãn, seed 0. Ma trận đầu vào có 33 chiều (24 cột số và 9 cột one-hot, mục~\ref{subsec:p3-pipeline}) và \texttt{StandardScaler} được áp dụng cho \emph{toàn bộ} 33 cột, kể cả các cột one-hot~\cite{sklearn2011}. % nguồn: src/preprocess.py::build_preprocessor (StandardScaler trên toàn bộ cột kể cả one-hot); plan/bao-cao-phan4-nhap.md
+Mọi phép giảm chiều dưới đây được khớp (fit) chỉ trên tập huấn luyện (train), sau đó mới áp lên tập kiểm định (validation); chia 7:3 có phân tầng theo nhãn, seed 0. Ma trận đầu vào có 33 chiều (24 cột số và 9 cột one-hot, mục~\ref{subsec:p3-pipeline}): các cột tiền được biến đổi signed-log, các biến phân loại được mã hóa one-hot, rồi \texttt{StandardScaler} được áp dụng cho \emph{toàn bộ} 33 cột, kể cả các cột one-hot~\cite{sklearn2011}. % nguồn: src/preprocess.py::build_preprocessor (StandardScaler trên toàn bộ cột kể cả one-hot); plan/bao-cao-phan4-nhap.md
 
 \subsection{PCA}\label{sec:p4-pca}
 
-PCA nhạy với thang đo~\cite{jolliffe2016,hastie2009}: nếu không chuẩn hóa, các cột tiền (\texttt{BILL\_AMT}, \texttt{PAY\_AMT}) có đơn vị rất lớn sẽ chiếm gần hết phương sai. Với 33 chiều, 11 thành phần (TP) giữ được 81,8\% phương sai; cần 11 TP để đạt 80\% và 15 TP để đạt 90\%; PC1 chiếm 28,1\% (Hình~\ref{fig:p4-scree}a). % nguồn: results/reduce_compare.csv (0,818; 11; 15), notebooks/02_reduce.ipynb (0,2811)
+PCA nhạy với thang đo~\cite{jolliffe2016,hastie2009}: nếu không chuẩn hóa, các cột tiền (\texttt{BILL\_AMT}, \texttt{PAY\_AMT}) có đơn vị rất lớn sẽ chiếm gần hết phương sai và các thành phần chỉ phản ánh đơn vị đo. Với 33 chiều, 11 thành phần (TP) giữ được 81,8\% phương sai; cần 11 TP để đạt 80\% và 15 TP để đạt 90\%; PC1 chiếm 28,1\% (Hình~\ref{fig:p4-scree}a). % nguồn: results/reduce_compare.csv (0,818; 11; 15), notebooks/02_reduce.ipynb (0,2811)
 
 \begin{figure}[htbp]
   \centering
@@ -25,22 +25,47 @@ PCA nhạy với thang đo~\cite{jolliffe2016,hastie2009}: nếu không chuẩn 
 Ý nghĩa ba TP đầu, đọc qua loadings (Hình~\ref{fig:p4-loadings}):
 \begin{itemize}[nosep]
   \item \textbf{PC1: quy mô dư nợ.} Khối \texttt{BILL\_AMT} đóng góp 42\%; năm cột \texttt{BILL\_AMT} có loading lớn nhất nằm trong khoảng 0,78--0,84. % nguồn: reduce_compare.csv (0,418); 02_reduce.ipynb (0,775-0,840)
-  \item \textbf{PC2: trạng thái trả nợ.} Khối \texttt{PAY} đóng góp 33\% và khối \texttt{PAY\_AMT} 35\%; loading của \texttt{N\_LATE} là 0,75. % nguồn: reduce_compare.csv (0,332; 0,348), 02_reduce.ipynb (0,752)
+  \item \textbf{PC2: trạng thái trả nợ.} Khối \texttt{PAY} đóng góp 33\% và khối \texttt{PAY\_AMT} 35\%; loading của \texttt{N\_LATE} (số kỳ trễ) là 0,75. % nguồn: reduce_compare.csv (0,332; 0,348), 02_reduce.ipynb (0,752)
   \item \textbf{PC3: hồ sơ khách hàng.} Khối này đóng góp 99,4\%, chủ yếu là \texttt{MARRIAGE\_2} và \texttt{MARRIAGE\_1} với loading ngược dấu nhau (0,93 và $-0{,}92$), cùng \texttt{AGE}. % nguồn: reduce_compare.csv (0,9939), 02_reduce.ipynb (0,930; -0,916)
 \end{itemize}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.72\textwidth]{pca_loadings.png}
+  \includegraphics[width=0.55\textwidth]{pca_loadings.png}
   \caption{Loadings của ba TP đầu theo khối biến.}
   \label{fig:p4-loadings}
 \end{figure}
 
-Về liên hệ với nhãn: PC2 liên quan nhãn rõ nhất, với AUC đơn biến 0,737 và Cohen's $d$ 0,92; khi chia PC2 thành 10 khoảng phân vị, tỉ lệ vỡ nợ tăng gần đơn điệu từ 8,2\% lên 58,1\%. PC1, dù lớn nhất về phương sai, chỉ có AUC 0,589: hướng biến thiên mạnh nhất (quy mô dư nợ) không phải hướng mang nhiều thông tin về vỡ nợ nhất (hành vi trả nợ). Không cặp TP nào tách hai lớp thành cụm riêng. % nguồn: 02_reduce.ipynb (0,737; 0,924; 0,082; 0,581; 0,589)
+Về liên hệ với nhãn: PC2 là thành phần liên quan nhãn rõ nhất, với AUC đơn biến 0,737 và Cohen's $d$ 0,92. Khi chia PC2 thành 10 khoảng phân vị, tỉ lệ vỡ nợ tăng gần đơn điệu từ 8,2\% lên 58,1\% (Hình~\ref{fig:p4-rate}). PC1, dù lớn nhất về phương sai, chỉ có AUC 0,589. Nghĩa là hướng biến thiên mạnh nhất (quy mô dư nợ) không phải hướng mang nhiều thông tin về vỡ nợ nhất (hành vi trả nợ). Phân phối của PC2 theo nhãn cũng khác rõ: trung vị của nhóm vỡ nợ cao hơn nhóm không vỡ nợ, trong khi hộp của PC4 và PC5 gần như trùng nhau giữa hai nhóm và PC1, PC3 chỉ lệch nhẹ ở trung vị (Hình~\ref{fig:p4-box}). Biểu đồ cặp của các TP đầu (\texttt{results/figures/pca\_pairwise.png}) cũng cho thấy không cặp TP nào tách hai lớp thành cụm riêng. % nguồn: 02_reduce.ipynb (0,737; 0,924; 0,082; 0,581; 0,589); results/figures/pca_label_boxplot.png, pca_label_default_rate.png, pca_pairwise.png (quan sát trực tiếp trên hình)
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{pca_label_default_rate.png}
+  \caption{Tỉ lệ vỡ nợ theo 10 khoảng phân vị của từng TP 1--5 (PC2 tăng rõ nhất).}
+  \label{fig:p4-rate}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{pca_label_boxplot.png}
+  \caption{Phân phối của 5 TP đầu theo nhãn (0 là không vỡ nợ, 1 là vỡ nợ); chỉ TP2 có hai hộp lệch nhau rõ.}
+  \label{fig:p4-box}
+\end{figure}
 
 \subsection{FAMD}\label{sec:p4-famd}
 
-FAMD~\cite{pages2014,prince_lib} xử lý mỗi biến phân loại như một biến thay vì nhiều cột one-hot độc lập; ở đây có 24 cột số và 3 biến phân loại, tổng quán tính là 30 (24 từ biến số, 6 từ biến phân loại). Mười một TP (F1, F2, \dots) giữ 80,6\% quán tính; cần 11 TP cho 80\% và 16 TP cho 90\%; F1 chiếm 30,8\% (Hình~\ref{fig:p4-scree}b). Hai trục đầu gần với PCA: F1 $\approx$ PC1 (quy mô dư nợ); F2 $\approx$ PC2 (trạng thái trả nợ, \texttt{N\_LATE} có loading 0,76), F2 cũng có AUC 0,737 và tỉ lệ vỡ nợ theo phân vị F2 đi từ 8,1\% đến 58,7\%. Khác biệt xuất hiện ở F3: đây là trục xu hướng trễ (\texttt{LATE\_TREND}, loading $-0{,}77$) với các biến dẫn xuất đóng góp 52\%, trong khi PC3 của PCA thuần là hồ sơ (99,4\%). FAMD không còn thành phần riêng cho MARRIAGE; chúng em cho rằng có thể do FAMD coi SEX/EDUCATION/MARRIAGE là 3 biến (quán tính 6) thay vì 9 cột one-hot, nhưng chưa kiểm chứng riêng. % nguồn: reduce_compare.csv (0,8056; 11; 16; 0,5188), 02_reduce.ipynb (0,3083; 0,760; 0,737; 0,081; 0,587; -0,773)
+FAMD (Factor Analysis of Mixed Data)~\cite{pages2014,prince_lib} dành cho dữ liệu hỗn hợp: biến số được chuẩn hóa như PCA, biến phân loại được mã hóa kiểu MCA, nên mỗi biến phân loại được xử lý như một biến thay vì nhiều cột one-hot độc lập. Ở đây có 24 cột số và 3 biến phân loại, tổng quán tính là 30 (24 từ biến số, 6 từ biến phân loại). Mười một TP (kí hiệu F1, F2, \dots) giữ 80,6\% quán tính; cần 11 TP cho 80\% và 16 TP cho 90\%; F1 chiếm 30,8\% (Hình~\ref{fig:p4-scree}b). % nguồn: reduce_compare.csv (0,8056; 11; 16), 02_reduce.ipynb (0,3083)
+
+Ý nghĩa của các trục gần với PCA ở hai trục đầu: F1 $\approx$ PC1 (quy mô dư nợ); F2 $\approx$ PC2 (trạng thái trả nợ, \texttt{N\_LATE} có loading 0,76). F2 cũng có AUC 0,737, và tỉ lệ vỡ nợ theo phân vị F2 đi từ 8,1\% đến 58,7\%. Khác biệt xuất hiện ở F3, đây là trục xu hướng trễ (\texttt{LATE\_TREND}, loading $-0{,}77$) và các biến dẫn xuất đóng góp 52\%, trong khi PC3 của PCA thuần là hồ sơ (99,4\%) (Hình~\ref{fig:p4-famdload}). % nguồn: 02_reduce.ipynb (0,760; 0,737; 0,081; 0,587; -0,773), reduce_compare.csv (0,5188)
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.55\textwidth]{famd_loadings.png}
+  \caption{Loadings của ba TP đầu của FAMD theo khối biến (PAY, BILL\_AMT, PAY\_AMT, hồ sơ, dẫn xuất): F2 do \texttt{PAY} và \texttt{N\_LATE} chi phối, F3 do \texttt{LATE\_TREND}.}
+  \label{fig:p4-famdload}
+\end{figure}
+
+Ở FAMD không còn thành phần riêng cho MARRIAGE như PC3 của PCA. Chúng em cho rằng có thể do FAMD coi SEX/EDUCATION/MARRIAGE là 3 biến (quán tính 6) thay vì 9 cột one-hot như PCA, nhưng điều này chưa được kiểm chứng riêng. Tỉ lệ vỡ nợ theo phân vị của F2 tăng từ 8,1\% lên 58,7\%, giống PC2 của PCA.
 
 \subsection{So sánh PCA và FAMD}\label{sec:p4-sosanh}
 
@@ -65,19 +90,19 @@ FAMD~\cite{pages2014,prince_lib} xử lý mỗi biến phân loại như một b
   % nguồn: results/reduce_compare.csv
 \end{table}
 
-Phương sai của PCA (33 chiều có one-hot) và quán tính của FAMD (30 chiều hỗn hợp) khác thang đo, nên 81,8\% so với 80,6\% không có nghĩa PCA giữ thông tin tốt hơn. Hai phương pháp gần như tương đương: chênh ROC-AUC và PR-AUC dưới 0,001, nằm trong nhiễu của một lần chia. Làm mốc, logistic trên cả 33 chiều cùng tập validation đạt ROC-AUC 0,750 và PR-AUC 0,500, nên giữ hơn 80\% phương sai vẫn làm mất một ít khả năng dự đoán. % nguồn: notebooks/02c_compare_reduce.ipynb (0,750/0,500), results/results_logistic.csv (0,7499/0,4998)
+Phương sai của PCA (33 chiều có one-hot) và quán tính của FAMD (30 chiều hỗn hợp) khác thang đo, nên 81,8\% so với 80,6\% không có nghĩa PCA giữ thông tin tốt hơn. Hai phương pháp gần như tương đương: chênh ROC-AUC và PR-AUC dưới 0,001, nằm trong nhiễu của một lần chia. Làm mốc, hồi quy logistic trên cả 33 chiều đã chuẩn hóa, cùng tập validation, đạt ROC-AUC 0,750 và PR-AUC 0,500, nên giữ hơn 80\% phương sai vẫn làm mất một ít khả năng dự đoán (ROC-AUC từ 0,750 xuống 0,743), nhất quán với quan sát ở PC1 so với PC2: phương sai lớn không đồng nghĩa với liên quan nhãn. % nguồn: notebooks/02c_compare_reduce.ipynb (0,750/0,500), results/results_logistic.csv (0,7499/0,4998)
 
-Kết luận: do hiệu năng ngang nhau, PCA đơn giản hơn và đã có sẵn trong pipeline, chúng em chọn PCA 11 chiều cho các phần sau. FAMD dễ giải thích hơn một chút (F3 là trục xu hướng trễ) nhưng không đổi được hiệu năng; nó vẫn là phương án đối chứng, và thí nghiệm đặt FAMD thay PCA trong pipeline phân loại (\#24) chưa có kết quả. Kết quả dựa trên một lần chia 7:3 seed 0, không có khoảng tin cậy, nên chênh lệch nhỏ như 0,0003 giữa PCA và FAMD không có ý nghĩa thống kê.
+Kết luận: do hiệu năng ngang nhau, PCA đơn giản hơn và đã có sẵn trong pipeline, chúng em chọn PCA 11 chiều cho các phần sau. FAMD dễ giải thích hơn một chút (F3 là trục xu hướng trễ, có ý nghĩa nghiệp vụ) nhưng không đổi được hiệu năng; nó vẫn là phương án đối chứng, và thí nghiệm đặt FAMD thay PCA trong pipeline phân loại (\#24) chưa có kết quả. Kết quả dựa trên một lần chia 7:3 seed 0, không có khoảng tin cậy, nên chênh lệch nhỏ như 0,0003 giữa PCA và FAMD không có ý nghĩa thống kê.
 
 \subsection{t-SNE}\label{sec:p4-tsne}
 
-t-SNE~\cite{vandermaaten2008} được dùng chỉ để quan sát cấu trúc cục bộ, trên 5\,000 điểm train (seed 0) với ba biểu diễn: 33 chiều đã chuẩn hóa (PCA xuống 30 chiều trước khi chạy t-SNE), 11 TP của PCA và 11 TP của FAMD (Hình~\ref{fig:p4-tsne}). Cả ba đều không cho thấy hai lớp tách thành nhóm riêng (điểm vỡ nợ phần lớn lẫn trong điểm không vỡ nợ); khoảng cách và kích thước cụm không có ý nghĩa định lượng nên chúng em không suy diễn từ chúng. % nguồn: src/reduce.py (plot_tsne)
+t-SNE~\cite{vandermaaten2008} được dùng chỉ để quan sát cấu trúc cục bộ, trên 5\,000 điểm train lấy mẫu với seed 0, chạy trên ba biểu diễn: 33 chiều đã chuẩn hóa, 11 TP của PCA và 11 TP của FAMD (Hình~\ref{fig:p4-tsne}); biểu diễn có trên 30 chiều (tức 33 chiều) được PCA xuống 30 chiều trước khi chạy t-SNE. Cả ba đều không cho thấy hai lớp tách thành nhóm riêng: điểm vỡ nợ phần lớn lẫn trong điểm không vỡ nợ. Cần lưu ý khoảng cách và kích thước cụm trong t-SNE không có ý nghĩa định lượng nên chúng em không suy diễn từ chúng, và t-SNE không được dùng làm đầu vào cho mô hình. % nguồn: src/reduce.py (plot_tsne)
 
 \begin{figure}[htbp]
   \centering
   \begin{subfigure}[t]{0.32\textwidth}
     \includegraphics[width=\linewidth]{tsne_raw.png}
-    \caption{33 chiều}
+    \caption{33 chiều chuẩn hóa}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.32\textwidth}
     \includegraphics[width=\linewidth]{tsne_pca.png}
@@ -90,3 +115,71 @@ t-SNE~\cite{vandermaaten2008} được dùng chỉ để quan sát cấu trúc c
   \caption{t-SNE trên mẫu 5\,000 điểm train, tô màu theo nhãn.}
   \label{fig:p4-tsne}
 \end{figure}
+
+\paragraph{Hạn chế.} Kết quả dựa trên một lần chia 7:3 với seed 0, không có khoảng tin cậy; chênh lệch nhỏ như 0,0003 giữa PCA và FAMD không nên được hiểu là có ý nghĩa thống kê. t-SNE chạy trên mẫu con 5\,000 điểm.
+
+\subsection{Phân cụm GMM và K-Means}\label{sec:p4-cluster}
+% nguồn: notebooks/04_cluster.ipynb (outputs mục 1-7); docs/progress.md #21; src/cluster.py. Thiết lập: 7:3, seed 0, PCA 11, train 20 975 dòng, validation 8 990 dòng
+Phân cụm chạy trên 11 TP của PCA (7:3, seed 0; train 20\,975 dòng) và bỏ qua nhãn; nhãn chỉ dùng để đánh giá tỉ lệ vỡ nợ từng cụm (cơ sở lý thuyết ở mục~\ref{subsec:p2-cluster}). Preprocessor, PCA, GMM và K-Means chỉ fit trên train; validation được gán cụm bằng \texttt{predict}.
+
+\paragraph{Chọn số cụm.} GMM hiệp phương sai đầy đủ nhạy với khởi tạo và dễ suy biến: một thành phần co về không gian con do cột one-hot \texttt{SEX}/\texttt{EDUCATION}/\texttt{MARRIAGE} và nhóm khách có mọi \texttt{PAY} bằng 0 (33,0\% dòng train). Chúng em đặt \texttt{reg\_covar} $=10^{-2}$, \texttt{n\_init} $=5$ và với mỗi $k=2,\dots,10$ chạy 5 seed. BIC trung bình giảm gần như liên tục, từ $684\,894$ ($k=2$) xuống $369\,629$ ($k=10$), nên cực tiểu BIC nằm ở mốc cuối của lưới và không chọn được $k$. Đồng thời ARI trung bình giữa các seed là $0{,}999$; $1{,}000$; $1{,}000$ với $k=2,3,4$ nhưng tụt còn $0{,}698$ ở $k=5$ và $0{,}29$--$0{,}38$ ở $k=6,\dots,10$: từ $k=5$ mỗi seed cho một phân hoạch khác (Hình~\ref{fig:p4-gmmbic}a). Quy tắc chọn: trong các $k$ có ARI trung bình $\ge 0{,}8$, bỏ $k=2$ (ổn định tầm thường) rồi lấy $k$ có BIC trung bình nhỏ nhất, tức $k=4$ (BIC $516\,679$, mọi seed cùng giá trị); đây là $k$ ổn định lớn nhất chứ không phải điểm tối ưu BIC. K-Means ($n_{\text{init}}=10$): silhouette luôn chọn $k=2$ ($0{,}263$), điểm khuỷu inertia nằm ở $k=4$--$5$ (Hình~\ref{fig:p4-gmmbic}b).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{cluster_gmm_bic_aic.png}
+    \caption{GMM: BIC và AIC theo $k$ (5 seed).}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}[t]{\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{cluster_kmeans_elbow_silhouette.png}
+    \caption{K-Means: inertia (khuỷu) và silhouette theo $k$.}
+  \end{subfigure}
+  \caption{Chọn số cụm cho GMM và K-Means trên 11 TP của PCA (7:3, seed 0).}
+  \label{fig:p4-gmmbic}
+\end{figure}
+
+\paragraph{Chất lượng cụm và quan hệ với nhãn.} Theo các độ đo không dùng nhãn, GMM $k=4$ kém K-Means cùng $k=4$ ở cả silhouette, Davies--Bouldin và Calinski--Harabasz ($0{,}102$ / $2{,}12$ / $3\,008$ so với $0{,}189$ / $1{,}76$ / $4\,817$); các độ đo này dựa trên khoảng cách nên không hoàn toàn công bằng với GMM, vốn chia cả theo hình dạng phương sai. Với nhãn, bốn cụm GMM có tỉ lệ vỡ nợ khác nhau rõ (Bảng~\ref{tab:p4-cluster}, Hình~\ref{fig:p4-gmmrate}): $\chi^2=2\,303$ (3 bậc tự do), Cramér's $V=0{,}331$, nhưng ARI so với nhãn chỉ $0{,}056$, tức cụm không tái tạo nhãn (cụm vỡ nợ cao nhất vẫn có $55\%$ khách không vỡ nợ). Trên validation (gán cụm bằng \texttt{predict}) $V=0{,}321$ và tỉ lệ vỡ nợ từng cụm tương quan $0{,}995$ với train, nên cụm ổn định khi áp lên dữ liệu mới. ARI giữa GMM và K-Means cùng $k=4$ là $0{,}386$: hai thuật toán chia giống nhau một phần chứ không trùng.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Hồ sơ bốn cụm GMM trên train (cụm đánh số theo kích thước giảm dần; giá trị trung bình của thuộc tính gốc trước khi mã hóa).}
+  \label{tab:p4-cluster}
+  % nguồn: notebooks/04_cluster.ipynb mục 4 và 6 (OUT18, OUT26); PAY_1, N_LATE, UTIL_RATIO làm tròn 2 chữ số như notebook
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}cccccccc@{}}
+    \toprule
+    Cụm & Số mẫu (tỉ trọng) & Vỡ nợ & \texttt{LIMIT\_BAL} & \texttt{PAY\_1} & \texttt{N\_LATE} & \texttt{UTIL\_RATIO} & TB \texttt{PAY\_AMT} \\
+    \midrule
+    0 & 8\,698 (41,5\%) & 17,1\% & 212\,856 & $-0{,}63$ & 0,32 & 0,11 & 6\,240 \\
+    1 & 6\,381 (30,4\%) & 10,5\% & 166\,419 & $0{,}00$ & 0,00 & 0,66 & 5\,210 \\
+    2 & 5\,315 (25,3\%) & 45,3\% & 96\,400 & $0{,}98$ & 2,70 & 0,66 & 3\,597 \\
+    3 & 581 (2,8\%) & 13,6\% & 148\,151 & $-0{,}07$ & 0,51 & 0,50 & 6\,382 \\
+    \midrule
+    Chung & 20\,975 & 22,1\% & 167\,427 & $-0{,}02$ & 0,83 & 0,43 & 5\,261 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Các cụm tách chủ yếu theo \emph{hành vi trả nợ} chứ không theo nhân khẩu (độ thuần theo \texttt{SEX}/\texttt{EDUCATION}/\texttt{MARRIAGE} chỉ $0{,}46$--$0{,}65$, gần tỉ lệ toàn tập). Cụm 2 trễ hạn thường xuyên ($\texttt{N\_LATE}=2{,}70$), hạn mức và số tiền trả thấp nhất, vỡ nợ $45{,}3\%$; cụm 1 có $99\%$ dòng mọi \texttt{PAY} bằng 0, dư nợ cao nhất nhưng trả đúng hạn nên vỡ nợ chỉ $10{,}5\%$. Hai cụm có \texttt{UTIL\_RATIO} như nhau ($0{,}66$) mà tỉ lệ vỡ nợ khác hơn bốn lần, củng cố nhận định ở mục~\ref{sec:p4-pca} rằng hành vi trả nợ chứ không phải quy mô nợ quyết định rủi ro. Cụm 3 nhỏ (2,8\%) và khác về hồ sơ (tuổi trung bình $38{,}6$, ít có gia đình) nhưng chưa đủ căn cứ coi là một phân khúc nhân khẩu.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.56\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{cluster_gmm_pc12.png}
+    \caption{Cụm GMM trên PC1--PC2.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.42\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{cluster_gmm_default_rate.png}
+    \caption{Tỉ lệ vỡ nợ từng cụm.}
+  \end{subfigure}
+  \caption{Bốn cụm GMM ($k=4$) trên 11 TP của PCA, train, 7:3 seed 0.}
+  \label{fig:p4-gmmrate}
+\end{figure}
+
+\paragraph{Hạn chế.} Với $\texttt{reg\_covar}=10^{-2}$ không thành phần nào suy biến hoàn toàn (eigenvalue nhỏ nhất $0{,}0102$) nhưng ba trong bốn thành phần vẫn có eigenvalue nhỏ nhất chỉ $1{,}0$--$1{,}3$ lần \texttt{reg\_covar}, tức hiệu chỉnh đang giữ các hướng rời rạc khỏi suy biến chứ chưa loại bỏ chúng. Kết quả dựa trên một lần chia 7:3 seed 0, và phân cụm là phần làm thêm, không dùng làm đầu vào cho phân loại.
