@@ -39,13 +39,13 @@ Sau bước này các biến phân loại có \texttt{EDUCATION} $\in\{1,2,3,4\}
 
 \begin{figure}[htbp]
   \centering
-  \begin{subfigure}[t]{0.46\linewidth}
+  \begin{subfigure}[t]{0.49\linewidth}
     \centering
     \includegraphics[width=\linewidth]{label_distribution.png}
     \caption{Phân phối nhãn.}
     \label{fig:p3-label}
   \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.46\linewidth}
+  \begin{subfigure}[t]{0.49\linewidth}
     \centering
     \includegraphics[width=\linewidth]{correlation_heatmap.png}
     \caption{Ma trận tương quan.}
@@ -53,13 +53,13 @@ Sau bước này các biến phân loại có \texttt{EDUCATION} $\in\{1,2,3,4\}
   \end{subfigure}
 
   \medskip
-  \begin{subfigure}[t]{0.46\linewidth}
+  \begin{subfigure}[t]{0.49\linewidth}
     \centering
     \includegraphics[width=\linewidth]{default_rate_by_pay1.png}
     \caption{Tỉ lệ vỡ nợ theo \texttt{PAY\_1}.}
     \label{fig:p3-pay1}
   \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.46\linewidth}
+  \begin{subfigure}[t]{0.49\linewidth}
     \centering
     \includegraphics[width=\linewidth]{default_rate_by_limit_bal.png}
     \caption{Tỉ lệ vỡ nợ theo \texttt{LIMIT\_BAL}.}
@@ -73,17 +73,17 @@ Sau bước này các biến phân loại có \texttt{EDUCATION} $\in\{1,2,3,4\}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.6\linewidth]{default_rate_by_demographics.png}
+  \includegraphics[width=\linewidth]{default_rate_by_demographics.png}
   \caption{Tỉ lệ vỡ nợ theo tuổi, học vấn, hôn nhân và giới tính (đường nét đứt là mức chung $22{,}1\%$; $n$ là số khách mỗi nhóm).}
   \label{fig:p3-demo}
 \end{figure}
 
-\paragraph{Diễn biến theo tháng.} Số dư sao kê trung bình tăng đều ở cả hai nhóm từ tháng 4 đến tháng 9/2005 (nhóm không vỡ nợ từ $39\,091$ lên $52\,059$, nhóm vỡ nợ từ $38\,306$ lên $48\,553$) và hai đường gần nhau (Hình~\ref{fig:p3-monthly}a). Số tiền đã trả thì khác hẳn: nhóm vỡ nợ gần như phẳng ở mức $3\,158$--$3\,445$, còn nhóm không vỡ nợ trả $5\,255$--$6\,649$ (Hình~\ref{fig:p3-monthly}b). Tiền trả phân biệt nhãn tốt hơn dư nợ sao kê: hai nhóm khác nhau ở \emph{hành vi trả} chứ không ở quy mô nợ, nhất quán với việc PC1 (quy mô dư nợ) không liên quan nhãn nhất ở mục~\ref{sec:p4-pca}. % nguồn: results/figures/monthly_trend.png; trung bình tính lại bằng src.preprocess.clean (BILL_AMT6->BILL_AMT1: 39091->52059 và 38306->48553; PAY_AMT nhóm vỡ nợ 3158-3445, không vỡ nợ 5255-6649)
+\paragraph{Diễn biến theo tháng.} Số dư sao kê trung bình tăng đều ở cả hai nhóm từ tháng 4 đến tháng 9/2005 (nhóm không vỡ nợ từ $39\,091$ lên $52\,059$, nhóm vỡ nợ từ $38\,306$ lên $48\,553$) và hai đường gần nhau (Hình~\ref{fig:p3-monthly}, hình trái). Số tiền đã trả thì khác hẳn: nhóm vỡ nợ gần như phẳng ở mức $3\,158$--$3\,445$, còn nhóm không vỡ nợ trả $5\,255$--$6\,649$ (Hình~\ref{fig:p3-monthly}, hình phải). Tiền trả phân biệt nhãn tốt hơn dư nợ sao kê: hai nhóm khác nhau ở \emph{hành vi trả} chứ không ở quy mô nợ, nhất quán với việc PC1 (quy mô dư nợ) không liên quan nhãn nhất ở mục~\ref{sec:p4-pca}. % nguồn: results/figures/monthly_trend.png; trung bình tính lại bằng src.preprocess.clean (BILL_AMT6->BILL_AMT1: 39091->52059 và 38306->48553; PAY_AMT nhóm vỡ nợ 3158-3445, không vỡ nợ 5255-6649)
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{monthly_trend.png}
-  \caption{Trung bình sao kê (a) và số tiền đã trả (b) theo tháng, tách theo nhãn.}
+  \caption{Trung bình sao kê (trái) và số tiền đã trả (phải) theo tháng, tách theo nhãn.}
   \label{fig:p3-monthly}
 \end{figure}
 
@@ -159,7 +159,7 @@ Hàm \texttt{build\_preprocessor} dựng một pipeline hai bước, chỉ fit t
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.5\linewidth]{hist_before_after_scaling.png}
+  \includegraphics[width=0.85\linewidth]{hist_before_after_scaling.png}
   \caption{Phân phối trước và sau slog và chuẩn hóa (minh họa, scaler fit trên toàn bộ dữ liệu).}
   \label{fig:p3-scale}
 \end{figure}

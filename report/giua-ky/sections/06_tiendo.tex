@@ -1,6 +1,6 @@
 \section{Tiến độ và hướng tiếp tục đến cuối kỳ}\label{sec:p6}
 
-Mục này tóm tắt những gì nhóm đã hoàn thành, những hạng mục làm thêm, và kế hoạch cho phần còn lại. Trạng thái từng hạng mục lấy từ các issue và pull request của kho mã (đến ngày 06/12/2026); số hiệu \texttt{\#n} là số issue. % nguồn: docs/progress.md (cập nhật 2026-12-04), gh issue list / gh pr list, git log origin/main (#49 SVM, #54 NB oof đã merge)
+Mục này tóm tắt những gì nhóm đã hoàn thành (gồm cả các yêu cầu bắt buộc của đề đã xong) và kế hoạch cho phần còn lại. Trạng thái từng hạng mục lấy từ các issue và pull request của kho mã (đến ngày 06/12/2026); số hiệu \texttt{\#n} là số issue. % nguồn: docs/progress.md (cập nhật 2026-12-04), gh issue list / gh pr list, git log origin/main (#49 SVM, #54 NB oof đã merge)
 
 \subsection{Đã hoàn thành}\label{sec:p6-done}
 
@@ -38,9 +38,7 @@ Công việc được chia thành các đợt theo thứ tự của pipeline (B�
 \end{table}
 % nguồn: docs/progress.md mục 2 (trạng thái issue #3--#16, #21--#23); #20 SVM K1: results/results_svm_rbf.csv (30 dòng), notebooks/03_svm_rbf.ipynb; #54: git log origin/main (NB K1 oof); #15 ghi B0/B1/B2 xong cho NB và Logistic
 
-\subsection{Đã làm thêm}\label{sec:p6-extra}
-
-Ngoài phần cốt lõi, nhóm đã làm thêm phân cụm GMM và K-Means (\#21, mục~\ref{sec:p4-cluster}: chọn $k=4$ theo độ ổn định giữa 5 seed vì BIC còn giảm đến $k=10$), phân tích dự đoán so với thực tế mục 2.4(b) cho NB và logistic (\#22, mục~\ref{sec:p5:k1b}) và hồi quy trên score mục 2.4(c) (\#23, mục~\ref{sec:p5:scorereg}). % nguồn: docs/progress.md mục 3, ghi chú (#21): reg_covar 1e-2, n_init 5, ARI >= 0,8, k = 4, BIC giảm tới k = 10; (#22); results/results_score_reg.csv
+Các hạng mục phân cụm GMM và K-Means (\#21, mục~\ref{sec:p4-cluster}: chọn $k=4$ theo độ ổn định giữa 5 seed vì BIC còn giảm đến $k=10$), mục 2.4(b) cho NB và logistic (\#22, mục~\ref{sec:p5:k1b}) và mục 2.4(c) (\#23, mục~\ref{sec:p5:scorereg}) đều là yêu cầu của đề và đã được tính vào Đợt 5 ở Bảng~\ref{tab:p6-done}; hiện nhóm chưa có hạng mục nào ngoài yêu cầu của đề. % nguồn: docs/progress.md mục 3, ghi chú (#21): reg_covar 1e-2, n_init 5, ARI >= 0,8, k = 4, BIC giảm tới k = 10; (#22); results/results_score_reg.csv
 
 \subsection{Việc còn lại đến cuối kỳ}\label{sec:p6-todo}
 
@@ -54,7 +52,7 @@ Các hạn trong Bảng~\ref{tab:p6-todo} \emph{chỉ là đề xuất, nhóm s�
 \toprule
 Hạng mục & Issue & Phụ thuộc & Hạn đề xuất \\
 \midrule
-SVM: K2 (cân bằng B0/B1/B2) & \#15 & \#20 (xong) & 14/12/2026 \\
+SVM: K2 (cân bằng B0/B1/B2) & chưa có issue & \#20 (xong) & 14/12/2026 \\
 Yêu cầu 2.4(b) của đề cho SVM (cần hiệu chuẩn xác suất kiểu Platt) & \#22 & \#20 (xong) & 14/12/2026 \\
 Hồi quy trên score với SVM chính thức thay cho \texttt{SVC} tạm & \#23 & \#20 (xong) & 14/12/2026 \\
 Phân loại đối chứng bằng FAMD & \#24 & \#11 (xong) & 14/12/2026 \\
@@ -64,7 +62,7 @@ Rà soát cuối & \#30 & \#28, \#29 & 28/12/2026 \\
 \bottomrule
 \end{tabularx}
 \end{table}
-% nguồn: docs/progress.md mục 2 (issue mở); #24 cần #11 (đã xong) theo docs/plan.md 7.1; hạn: đề xuất
+% nguồn: docs/progress.md mục 2 (issue mở); K2 cho SVM chưa có issue (#15 đã đóng, chỉ cho NB và Logistic; kiểm bằng gh issue list --state all); #24 cần #11 (đã xong) theo docs/plan.md 7.1; hạn: đề xuất
 
 \paragraph{Nội dung từng hạng mục.} \emph{K2 cho SVM}: chạy B0/B1/B2 ở 7:3, 5 seed, hai dạng dữ liệu như đã làm cho logistic (B1 đổi trọng số $C$ theo lớp, B2 dùng SMOTENC trước bộ mã hóa); kỳ vọng dựa trên kết quả hiện có là B1/B2 chỉ dời ngưỡng, nhưng đây là giả thuyết cần kiểm chứng riêng cho SVM. \emph{Yêu cầu 2.4(b) cho SVM}: bọc \texttt{SVC} bằng hiệu chuẩn sigmoid (Platt) trong pipeline, chỉ fit trên train, để có xác suất cho confusion matrix ở ngưỡng $0{,}5$, calibration, Brier và ECE; PR-AUC và ROC-AUC không đổi vì sigmoid là hàm đơn điệu. \emph{Đối chứng FAMD (\#24)}: thay PCA 11 chiều bằng FAMD 11 chiều trong pipeline phân loại, để kiểm xem hai phép giảm chiều có còn ngang nhau ở nhiều seed và nhiều mô hình (hiện chỉ một lần chia và một mô hình, mục~\ref{sec:p4-sosanh}). \emph{Đánh giá công bằng (\#25)}: so tỉ lệ bỏ sót và PR-AUC theo từng nhóm \texttt{SEX}, \texttt{EDUCATION}, \texttt{MARRIAGE}, \texttt{AGE}, và thử bỏ cột \texttt{SEX}. % nguồn: docs/plan.md mục 7.1, 4.4-4.5 (kế hoạch K2/K7, đối chứng FAMD); notebooks/03d_pred_vs_actual.ipynb md28 (Platt, calibrate=True); src/models.py::run_classification (drop_cols, pipeline_factory)
 
