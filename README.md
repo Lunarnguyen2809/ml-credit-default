@@ -228,7 +228,8 @@ Hoặc chạy lại `notebooks/02_eda.ipynb`. Hình ghi đè vào `results/figur
 Mã nguồn LaTeX ở `report/giua-ky/` (`main.tex`, `sections/*.tex`, `refs.bib`); bản PDF dựng sẵn là `report/giua-ky/main.pdf`.
 
 - Cần XeLaTeX (MiKTeX hoặc TeX Live) và `bibtex`.
-- Chạy: `bash report/giua-ky/build.sh` (xelatex → bibtex → xelatex ×2). Script dùng `xelatex`/`bibtex` trong PATH; nếu không có thì thử đường dẫn MiKTeX mặc định trên Windows (chỉ truyền `--enable-installer` khi là MiKTeX).
+- Chạy: `bash report/giua-ky/build.sh` (xelatex → bibtex → xelatex ×2). Script dùng `xelatex`/`bibtex` trong PATH; nếu không có thì dùng thư mục trong biến môi trường `MIKTEX_BIN` (thư mục chứa `xelatex.exe`, vd. `export MIKTEX_BIN=/c/Users/<tên>/AppData/Local/Programs/MiKTeX/miktex/bin/x64`), không đặt thì báo lỗi (chỉ truyền `--enable-installer` khi là MiKTeX).
+- Định dạng: Times New Roman 13pt (gói `fontsize`), giãn dòng 1,3, A4; phần nội dung (mục 1 đến Kết luận) dài 19 trang, nằm trong khoảng 15–20 trang theo yêu cầu.
 - Hình đọc từ `results/figures/`.
 
 ## 6. Script tạo issue

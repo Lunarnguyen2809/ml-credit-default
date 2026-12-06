@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build main.pdf: xelatex -> bibtex -> xelatex x2.
-# Dùng xelatex/bibtex trong PATH (TeX Live, MiKTeX); không có thì thử MiKTeX mặc định trên Windows.
+# Dùng xelatex/bibtex trong PATH (TeX Live, MiKTeX); nếu không có thì dùng thư mục MiKTeX trong biến môi trường MIKTEX_BIN.
 set -e
 export PATH=$(echo "$PATH" | tr ':' '\n' | grep -vi gcc.exe | paste -sd:)
 cd "$(dirname "$0")"
@@ -8,7 +8,8 @@ if command -v xelatex >/dev/null 2>&1; then
   XELATEX=$(command -v xelatex)
   BIBTEX=$(command -v bibtex)
 else
-  BIN="C:/Users/chous/AppData/Local/Programs/MiKTeX/miktex/bin/x64"
+  BIN="${MIKTEX_BIN:-}"
+  [ -n "$BIN" ] || { echo "Không tìm thấy xelatex trong PATH; đặt MIKTEX_BIN (thư mục chứa xelatex.exe)." >&2; exit 1; }
   XELATEX="$BIN/xelatex.exe"
   BIBTEX="$BIN/bibtex.exe"
 fi

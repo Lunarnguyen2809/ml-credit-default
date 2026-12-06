@@ -1,92 +1,58 @@
 \section{Tiến độ và hướng tiếp tục đến cuối kỳ}\label{sec:p6}
 
-Phần này tóm tắt những gì nhóm đã hoàn thành đến mốc giữa kỳ, những hạng mục làm thêm sau mốc đó, và kế hoạch cho phần còn lại. Trạng thái từng hạng mục lấy từ các issue và pull request của kho mã (đến ngày 04/12/2026); số hiệu \texttt{\#n} là số issue.
-% nguồn: docs/progress.md (cập nhật 2026-12-04), gh issue list / gh pr list
+Trạng thái từng hạng mục lấy từ các issue và pull request của kho mã (đến ngày 06/12/2026); số hiệu \texttt{\#n} là số issue. % nguồn: docs/progress.md (cập nhật 2026-12-04), gh issue list / gh pr list, git log origin/main (#49 SVM, #54 NB oof đã merge)
 
-\subsection{Đã hoàn thành đến mốc giữa kỳ}\label{sec:p6-done}
+\subsection{Đã hoàn thành}\label{sec:p6-done}
 
-Công việc được chia thành ba đợt theo thứ tự của pipeline (Bảng~\ref{tab:p6-done}); mỗi đợt có hạn riêng trong milestone của kho mã.
-% nguồn: docs/progress.md mục 1 (hạn Đợt 1 18/11, Đợt 2 21/11, Đợt 3 24/11)
+\begin{itemize}[nosep]
+  \item \textbf{Tiền xử lý và giảm chiều} (\#3--\#12): làm sạch, 4 đặc trưng dẫn xuất, chia 3 tỉ lệ $\times$ 5 seed, pipeline mã hóa, EDA, hàm metric chung, PCA, FAMD, t-SNE.
+  \item \textbf{Phân loại} (\#13--\#16, \#20): Naive Bayes, hồi quy logistic, so sánh B0/B1/B2 (xong cho NB và logistic), so sánh có/không đặc trưng dẫn xuất; \textbf{SVM RBF kịch bản K1 đã xong} (30 lượt, \#49 đã merge).
+\end{itemize}
+% nguồn: docs/progress.md mục 2 (trạng thái issue #3--#16); #20 SVM K1: results/results_svm_rbf.csv (30 dòng), notebooks/03_svm_rbf.ipynb
 
-\begin{table}[H]
+\subsection{Đã làm thêm}\label{sec:p6-extra}
+
+\paragraph{Phân cụm GMM và K-Means (\#21).} GMM dễ suy biến, nên nhóm đặt \texttt{reg\_covar} $=10^{-2}$, \texttt{n\_init} $=5$ và chọn số cụm theo độ ổn định giữa 5 seed (ARI trung bình $\ge 0{,}8$) thay vì theo BIC, vì BIC còn giảm đến $k=10$; kết quả chọn $k=4$. % nguồn: docs/progress.md mục 3, ghi chú (#21): reg_covar 1e-2, n_init 5, ARI >= 0,8, k = 4, BIC giảm tới k = 10
+
+\paragraph{Mục 2.4(b): dự đoán so với thực tế (\#22).} Đã làm cho NB và logistic (7:3, 33 chiều, ngưỡng out-of-fold): hai mô hình bỏ sót chung khoảng 91\% các ca vỡ nợ (788 trên 864 và 863 false negative); hiệu chuẩn ở mục~\ref{sec:p5:calib}. Phần của SVM chưa làm. % nguồn: docs/progress.md mục 3, ghi chú (#22): 91%, 788/864, 863
+
+\paragraph{Mục 2.4(c): hồi quy trên score (\#23).} Score của logistic ở 7:3 (trung bình 5 seed) được xấp xỉ bằng Ridge và K-NN: trên 33 chiều Ridge đạt $R^2\approx 1{,}000$ (hiển nhiên vì score là hàm tuyến tính của đặc trưng) và K-NN $0{,}955$; trên PCA 11 chiều là $0{,}882$ và $0{,}945$. Số của score SVM hiện chỉ là tạm thời, sẽ chạy lại với SVM chính thức. % nguồn: results/results_score_reg.csv (val_r2 trung bình, score_source=logistic, ratio=7:3, 5 seed): ridge-full 1,0000; knn-full 0,9552; ridge-pca11 0,8819; knn-pca11 0,9450; README (score_reg.py: SVM tạm dùng SVC)
+
+\subsection{Việc còn lại đến cuối kỳ}\label{sec:p6-todo}
+
+Các hạn trong Bảng~\ref{tab:p6-todo} \emph{chỉ là đề xuất, nhóm sẽ chốt}. Mô-đun mở rộng hai tầng (\#26, \#27) đã bị bỏ theo quyết định của nhóm (02/12/2026). % nguồn: docs/progress.md mục 1 (Đợt 5, 7 "chưa đặt"); docs/plan.md mục 7.1 ("Đã bỏ (2026-12-02)")
+
+\begin{table}[htbp]
 \centering
-\caption{Các hạng mục đã hoàn thành đến mốc giữa kỳ, theo từng bước của pipeline.}\label{tab:p6-done}
+\caption{Việc còn lại và hạn đề xuất.}\label{tab:p6-todo}
 \small
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}Xl@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xl>{\raggedright\arraybackslash}l@{}}
 \toprule
-Đợt & Nội dung (issue) & Trạng thái \\
+Hạng mục & Issue & Hạn đề xuất \\
 \midrule
-Đợt 1: tiền xử lý & Đọc dữ liệu, thống kê sơ bộ (\#3); làm sạch (\#4) & Xong \\
- & Trích xuất 4 đặc trưng dẫn xuất (\#5) & Xong \\
- & Chia dữ liệu 3 tỉ lệ $\times$ 5 seed (\#6) & Xong \\
- & Pipeline mã hóa, log và chuẩn hóa (\#7) & Xong \\
- & EDA và thống kê từng trường (\#8) & Xong \\
- & Hàm metric chung và ghi kết quả (\#9) & Xong \\
-\midrule
-Đợt 2: giảm chiều & PCA (\#10) và FAMD (\#11) & Xong \\
- & So sánh PCA và FAMD, thêm t-SNE (\#12) & Xong \\
-\midrule
-Đợt 3: hai mô hình, tăng cường, đặc trưng dẫn xuất & Naive Bayes (\#13) và Logistic Regression (\#14) & Xong \\
- & So sánh tăng cường dữ liệu B0/B1/B2 (\#15) & Xong cho NB, Logistic \\
- & So sánh có và không có đặc trưng dẫn xuất (\#16) & Xong \\
+SVM: K2 (tăng cường dữ liệu), mục 2.4(b) và hồi quy trên score (K1 đã xong) & \#15, \#22, \#23 & 14/12/2026 \\
+Phân loại đối chứng bằng FAMD & \#24 & 14/12/2026 \\
+Đánh giá công bằng theo SEX, EDUCATION, MARRIAGE, AGE & \#25 & 14/12/2026 \\
+Bản nháp báo cáo cuối kỳ; slide cuối kỳ & \#28, \#29 & 21/12/2026 \\
+Rà soát cuối & \#30 & 28/12/2026 \\
 \bottomrule
 \end{tabularx}
 \end{table}
-% nguồn: docs/progress.md mục 2 (trạng thái issue #3--#16); #15 ghi "B0/B1/B2 xong; SVM chờ #20"
-
-\subsection{Đã làm thêm sau mốc giữa kỳ}\label{sec:p6-extra}
-
-\paragraph{Phân cụm GMM và K-Means (\#21).} Phân cụm bỏ qua nhãn; nhãn chỉ dùng để đánh giá tỉ lệ vỡ nợ trong từng cụm. GMM dễ suy biến (các thành phần co về không gian con của biến one-hot hoặc của nhóm PAY $=0$), nên nhóm đặt \texttt{reg\_covar} $=10^{-2}$, \texttt{n\_init} $=5$ và chọn số cụm theo độ ổn định giữa 5 seed (ARI trung bình $\ge 0{,}8$) thay vì theo BIC nhỏ nhất, vì BIC còn giảm đến $k=10$. Kết quả chọn $k=4$ (Hình~\ref{fig:p6-gmm}).
-% nguồn: docs/progress.md mục 3, ghi chú (#21): reg_covar 1e-2, n_init 5, ARI >= 0,8, k = 4, BIC giảm tới k = 10
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.75\textwidth]{cluster_gmm_default_rate.png}
-\caption{Tỉ lệ vỡ nợ theo từng cụm GMM.}\label{fig:p6-gmm}
-\end{figure}
-
-\paragraph{Mục 2.4(b): dự đoán so với thực tế (\#22).} Đã làm cho Naive Bayes và Logistic (K1b: tỉ lệ 7:3, 33 chiều, ngưỡng chọn theo out-of-fold). Hai mô hình bỏ sót chung khoảng 91\% các ca vỡ nợ bị dự đoán sai thành không vỡ nợ (788 trên 864 và 863 false negative). Naive Bayes dự đoán thấp xác suất vỡ nợ: xác suất trung bình 0,140 so với tỉ lệ thật 0,221 (seed 0), ECE $=0{,}091$ (trung bình 5 seed); Logistic được hiệu chuẩn tốt hơn nhiều với ECE $=0{,}015$ (trung bình 5 seed) (về hiệu chuẩn xác suất, xem~\cite{niculescu2005}). Phần của SVM chờ \#20.
-% nguồn: docs/progress.md mục 3, ghi chú (#22): 91%, 788/864, 863, 0,140, 0,221, ECE 0,091, ECE 0,015
-
-\paragraph{Mục 2.4(c): hồi quy trên score (\#23).} Score của bộ phân loại được xấp xỉ bằng Ridge và K-NN trên dữ liệu 33 chiều hoặc 11 chiều sau PCA. Với score của Logistic ở tỉ lệ 7:3 (trung bình 5 seed), Ridge trên 33 chiều đạt $R^2\approx 1{,}000$ trên validation, điều hiển nhiên vì score này là hàm tuyến tính của đặc trưng; K-NN đạt $R^2=0{,}955$. Khi giảm còn 11 chiều, Ridge giảm xuống $0{,}882$ và K-NN xuống $0{,}945$. Các số của score SVM hiện chỉ là tạm thời (dùng \texttt{SVC} tạm trong mã hồi quy) và sẽ được chạy lại khi mô hình SVM chính thức hoàn thành.
-% nguồn: results/results_score_reg.csv (val_r2 trung bình, score_source=logistic, ratio=7:3, 5 seed): ridge-full 1,0000; knn-full 0,9552; ridge-pca11 0,8819; knn-pca11 0,9450; README (score_reg.py: SVM tạm dùng SVC)
-
-\subsection{Việc còn lại và kế hoạch đến cuối kỳ}\label{sec:p6-todo}
-
-Bảng~\ref{tab:p6-todo} liệt kê các hạng mục còn lại. Các hạn ở đây \emph{chỉ là đề xuất, nhóm sẽ chốt}; hiện Đợt 5 và Đợt 7 chưa có hạn chính thức trong milestone.
-% nguồn: docs/progress.md mục 1 (Đợt 5, 7 "chưa đặt"); hạn 14/12, 21/12, 28/12 là đề xuất theo yêu cầu giao việc
-
-\begin{table}[H]
-\centering
-\caption{Việc còn lại và hạn đề xuất (đề xuất, nhóm sẽ chốt).}\label{tab:p6-todo}
-\small
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xl>{\raggedright\arraybackslash}ll@{}}
-\toprule
-Hạng mục & Issue & Phụ thuộc & Hạn đề xuất \\
-\midrule
-SVM RBF (đang chờ review) & \#20 & --- & 14/12/2026 \\
-Chạy lại tăng cường dữ liệu và hồi quy trên score với SVM & \#15, \#23 & \#20 & 14/12/2026 \\
-Mục 2.4(b) cho SVM & \#22 & \#20 & 14/12/2026 \\
-Phân loại đối chứng bằng FAMD & \#24 & \#11 (xong) & 14/12/2026 \\
-Đánh giá công bằng theo SEX, EDUCATION, MARRIAGE, AGE & \#25 & --- & 14/12/2026 \\
-Chạy lại Naive Bayes kịch bản K1 với ngưỡng out-of-fold (\texttt{thr\_source="oof"}) cho bảng so sánh cuối & --- & --- & 14/12/2026 \\
-Bản nháp báo cáo cuối kỳ; slide cuối kỳ & \#28, \#29 & Đợt 5 & 21/12/2026 \\
-Rà soát cuối & \#30 & \#28, \#29 & 28/12/2026 \\
-Báo cáo, slide giữa kỳ; README và kiểm tra tái lập & \#17, \#18, \#19 & --- & 27/11/2026 (quá hạn; hạn nộp 01/12) \\
-\bottomrule
-\end{tabularx}
-\end{table}
-% nguồn: docs/progress.md mục 2 (issue, trạng thái mở); phụ thuộc #20 theo docs/progress.md (#15, #22 chờ #20); #24 cần #11 theo docs/plan.md 7.1; hạn: đề xuất
-
-Mô-đun mở rộng hai tầng (\#26, \#27) là hạng mục tùy chọn và đã bị bỏ theo quyết định của nhóm (02/12/2026), nên không nằm trong kế hoạch.
-% nguồn: docs/plan.md mục 7.1 ("Đã bỏ (2026-12-02)")
+% nguồn: docs/progress.md mục 2 (issue mở); #24 cần #11 (đã xong) theo docs/plan.md 7.1; hạn: đề xuất
 
 \subsection{Rủi ro và cách xử lý}\label{sec:p6-risk}
 
 \begin{itemize}[nosep]
-\item \textbf{SVM RBF chạy quá lâu} (khả năng cao, có thể làm trễ Đợt 5): dò lưới siêu tham số trên mẫu con 10\,000 dòng, rồi huấn luyện lại trên toàn bộ tập train; ghi rõ điều này trong báo cáo.
-\item \textbf{Ba mô hình cho kết quả gần nhau}: phần so sánh tập trung vào hiệu chuẩn xác suất, đường precision--recall và phân tích lỗi thay vì chỉ so một con số~\cite{saito2015,davis2006}. Để hạn chế nhiễu của một lần chia dữ liệu, mọi cấu hình được chạy với 5 seed và so sánh bằng kiểm định ghép cặp.
-\item \textbf{GMM suy biến}: đã xử lý bằng \texttt{reg\_covar}, nhiều lần khởi tạo và chọn $k$ theo độ ổn định (mục~\ref{sec:p6-extra}).
-\item \textbf{Diễn giải sai các giá trị PAY\_x $=-2, 0$}: ghi rõ giả định và kiểm tra phân phối nhãn theo từng giá trị khi viết báo cáo cuối kỳ.
+\item \textbf{SVM RBF chạy lâu} ở K2 và score: dò lưới trên mẫu con 10\,000 dòng như ở K1, rồi huấn luyện lại trên toàn bộ train.
+\item \textbf{Ba mô hình cho kết quả gần nhau}: tập trung so sánh hiệu chuẩn xác suất, đường precision--recall và phân tích lỗi thay vì chỉ một con số~\cite{saito2015,davis2006}; mọi cấu hình chạy 5 seed và so sánh bằng kiểm định ghép cặp.
 \end{itemize}
 % nguồn: docs/plan.md mục 7.3 (SVM mẫu con 10.000; kết quả gần nhau; PAY_x); docs/progress.md (#16: 5 seed, paired t; #21 GMM)
+
+\section{Kết luận}\label{sec:p7-ketluan}
+
+% nguồn: tổng hợp từ mục~\ref{sec:p4}, \ref{sec:p5}; số liệu từ Bảng~\ref{tab:p5:main}, \ref{tab:p5:balance}, \ref{tab:p5:derived}
+\textbf{Kết quả chính.} Trên 29\,965 mẫu đã làm sạch, hồi quy logistic nhỉnh hơn Naive Bayes ở 33 chiều (PR-AUC $0{,}507$ so với $0{,}496$ ở 7:3, ROC-AUC $0{,}757$ so với $0{,}750$) và cho xác suất đã hiệu chuẩn (ECE $0{,}015$ so với $0{,}091$); chênh lệch thứ hạng chỉ cỡ một std qua seed. SVM RBF cho PR-AUC tương đương logistic ($0{,}517$) nhưng ROC-AUC thấp hơn. PCA 11 chiều làm logistic mất $0{,}013$--$0{,}015$ PR-AUC nhưng gần như không ảnh hưởng NB; PCA và FAMD cho hiệu năng ngang nhau nên chúng em chọn PCA. Các mô hình không overfit (giới hạn nằm ở bias, không ở phương sai). Cân bằng lớp chỉ dời ngưỡng chứ không tăng PR-AUC, nên chốt B0 kèm ngưỡng out-of-fold; bốn đặc trưng dẫn xuất tăng nhỏ nhưng nhất quán ở 5/5 seed.
+
+\textbf{Hạn chế.} Không có tập test riêng, mọi số liệu là trên tập kiểm định; so sánh PCA/FAMD dựa trên một lần chia; chỉ có 5 seed nên các giá trị $p$ chỉ mang tính tham khảo; một số giải thích (giả định độc lập, tác động của SMOTENC) chưa được kiểm bằng thí nghiệm đối chứng riêng.
+
+\textbf{Hướng tiếp theo.} Hoàn tất SVM (K2, mục 2.4(b), hồi quy trên score) để trả lời đủ RQ1 và RQ2, chạy đối chứng FAMD và đánh giá công bằng, rồi viết báo cáo và slide cuối kỳ (Bảng~\ref{tab:p6-todo}).
