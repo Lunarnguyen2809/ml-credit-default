@@ -16,3 +16,15 @@ Thumbs.db
 
 # Kế hoạch cá nhân (không đưa lên repo; ghi chú chung ở docs/progress.md)
 /plan/
+
+# LaTeX: file trung gian khi biên dịch báo cáo (giữ lại main.pdf)
+report/**/*.aux
+report/**/*.log
+report/**/*.toc
+report/**/*.bbl
+report/**/*.blg
+report/**/*.out
+report/**/*.fls
+report/**/*.fdb_latexmk
+report/**/*.synctex.gz
+report/**/*.xdv
