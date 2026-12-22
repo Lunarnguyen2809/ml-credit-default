@@ -206,12 +206,13 @@ def build_pipeline(estimator, data_form, cfg, seed=0, sampler=None, drop_cols=()
     số thành phần thật là cfg['n_components_reduced'], từ #57 là 17: PCA(cfg['n_components_reduced'],
     random_state=seed) trong pipeline, nên chỉ fit trên train / trên phần train của từng fold).
     sampler: None | đối tượng imblearn (được clone) | factory `callable(seed) -> sampler` (mỗi lượt một
-    sampler mới có seed, vd `lambda seed: SMOTENC(categorical_features=PROFILE_CAT, random_state=seed)`).
+    sampler mới có seed, vd `balancing.make_smotenc`).
     Chèn làm bước ("sampler", ...); imblearn chỉ áp sampler lúc fit nên validation/test không bị đụng, và
     trong CV sampler chỉ chạy trên phần train của từng fold.
     sampler_stage: "raw" (mặc định) = TRƯỚC preprocessor, sampler thấy dữ liệu thô (DataFrame, cột có tên:
     SMOTENC dùng `categorical_features` là tên cột). "processed" = SAU preprocessor (sau bước "scaler",
-    trước PCA/model), sampler thấy ma trận đã mã hóa + chuẩn hóa nên kNN không bị BILL_AMT/LIMIT_BAL lấn át.
+    trước PCA/model), sampler thấy ma trận đã mã hóa + chuẩn hóa. KHÔNG dùng cho SMOTENC của B2: one-hot và cờ PAY sẽ bị
+    nội suy thành giá trị không tồn tại (#58); `balancing.ScaledSMOTENC` tự scale bên trong và chạy ở "raw".
     Ở "processed" SMOTE/RandomOverSampler dùng được ngay; SMOTENC cần người dùng tự đưa chỉ số cột (đã
     mã hóa) vào `categorical_features` (không có tên cột, và one-hot làm số cột đổi); không tự suy ra.
     drop_cols: cột bỏ khỏi bộ mã hóa (vd ("SEX",)); `run_classification` đồng thời bỏ cột khỏi X.
@@ -269,7 +270,7 @@ def run_classification(model_name, make_model, grid, cfg, df, splits, data_forms
     - `balancing`: nhãn ghi vào cột, KHÔNG tự đổi cách cân bằng. Cân bằng thật làm qua:
       B1 -> `make_model=lambda: build_logistic(class_weight="balanced")` (nằm trong `make_model`, hàm này
       không kiểm tra được nên không có ràng buộc nào cho "B1*");
-      B2 -> `sampler=lambda seed: SMOTENC(categorical_features=PROFILE_CAT, random_state=seed)`
+      B2 -> `sampler=balancing.make_smotenc`
       (xem `build_pipeline`); B0 là mặc định (không làm gì).
       Nhãn bắt đầu bằng "B2" mà không có `sampler` lẫn `pipeline_factory` -> ValueError (tránh ghi nhãn sai).
     - `sampler`: None | sampler | factory(seed), chèn vào pipeline (chỉ fit lúc train, không đụng validation).
