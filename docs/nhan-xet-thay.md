@@ -87,9 +87,9 @@ Code đã so điểm train với validation. Chênh lệch PR-AUC của Logistic
    - Tính LATE_TREND trên số tháng trễ.
    - Cập nhật `n_components_reduced` theo số chiều mới.
 3. **#58 SMOTENC.**
-   - Chuyển `add_derived_features` vào trong pipeline, chạy sau sampler.
-   - Cho SMOTENC chạy trên dữ liệu đã log và scale; hook `sampler_stage="processed"` đã có sẵn.
-4. **#59 Naive Bayes hỗn hợp.** Dùng Gaussian cho cột liên tục, Categorical/Bernoulli cho cột rời rạc, rồi cộng log-likelihood của hai phần.
+   - Không đặt SMOTENC sau one-hot + scale (`sampler_stage="processed"`): Bích thử ở 7:3 seed 0 thì 8,7% mẫu có one-hot không hợp lệ, 37,6% có PAY lẻ.
+   - Thứ tự đúng (theo góp ý của Bích ở #62): log và scale các cột liên tục, giữ SEX, EDUCATION, MARRIAGE và PAY_1..6 dạng mã category, chạy SMOTENC, đổi ngược về thang gốc, rồi mới tính đặc trưng dẫn xuất và one-hot.
+4. **#59 Naive Bayes hỗn hợp.** Dùng Gaussian cho cột liên tục, CategoricalNB trên mã gốc cho cột rời rạc (không dùng Bernoulli trên từng cột one-hot vì đếm trùng cùng một biến), rồi cộng log-likelihood của hai phần.
 5. **#60 FAMD.** Sửa diễn giải trong báo cáo và docstring, viết rõ công thức mã hóa.
 6. **#61 Overfit.** Viết lại câu kết luận và thêm bảng train / CV / validation có độ lệch chuẩn. Phần này không cần chạy lại.
 7. **Chạy lại và so sánh (#62).**
@@ -122,6 +122,6 @@ Gần như tất cả, vì bước làm sạch và tiền xử lý dùng chung c
 |---|---|---|
 | Nhánh gốc | Merge #53 trước, rồi tạo nhánh sửa từ main | Tạo nhánh từ `synaamin/17-midterm-report`: nhanh hơn, nhưng thành PR chồng lên PR |
 | Dòng trùng | Giữ dòng trùng làm kết quả chính, chạy thêm bản bỏ trùng để so | Giữ dòng trùng, không so |
-| EDUCATION | Tách 4 = "khác" và {0,5,6} = "không rõ", ghi rõ cả hai nhóm chỉ khoảng 6–7% vỡ nợ | Giữ nguyên các mã 0..6 (mã 0 chỉ có 14 dòng, đều không vỡ nợ, nên cột one-hot không ổn định giữa các fold) |
+| EDUCATION | Tách 4 = "khác" và {0,5,6} = "không rõ", ghi rõ hai nhóm này vỡ nợ 5,7% và 7,5% | Giữ nguyên các mã 0..6 (mã 0 chỉ có 14 dòng, đều không vỡ nợ, nên cột one-hot không ổn định giữa các fold) |
 | PAY | Cờ trạng thái {−2, −1, 0} cộng số tháng trễ, đúng gợi ý của thầy | One-hot toàn bộ giá trị PAY (66 cột, nhiều mức rất hiếm) |
 | NB | Tự viết lớp `MixedNB` (khoảng 40 dòng) kèm test | Rời rạc hóa mọi cột rồi dùng CategoricalNB (mất thông tin của các cột tiền) |
