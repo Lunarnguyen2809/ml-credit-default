@@ -3,6 +3,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src import preprocess
+from src.config import load_config
 from src.data import MONEY_COLS
 from src.preprocess import add_derived_features, build_preprocessor, clean, signed_log
 
@@ -11,41 +13,59 @@ from conftest import make_credit
 
 # ------------------------------------------------------------------ clean
 
-def test_clean_gop_education_va_marriage():
+def test_clean_doi_ma_education_va_marriage():
     df = make_credit(8)
     df["EDUCATION"] = [0, 1, 2, 3, 4, 5, 6, 2]
     df["MARRIAGE"] = [0, 1, 2, 3, 0, 1, 2, 3]
     df["AGE"] = np.arange(8) + 30  # tránh trùng
     out = clean(df)
-    assert out["EDUCATION"].tolist() == [4, 1, 2, 3, 4, 4, 4, 2]
+    assert out["EDUCATION"].tolist() == [5, 1, 2, 3, 4, 5, 5, 2]  # 4 = khác, {0,5,6} = không rõ
     assert out["MARRIAGE"].tolist() == [3, 1, 2, 3, 3, 1, 2, 3]
+
+
+def test_clean_mac_dinh_giu_dong_trung():
+    df = make_credit(6)
+    df.loc[3] = df.loc[1]
+    assert load_config()["drop_duplicates"] is False
+    for out in (clean(df), clean(df, drop_duplicates=False)):
+        assert list(out.index) == list(range(6))
+
+
+def test_clean_doc_co_drop_duplicates_tu_config(monkeypatch):
+    df = make_credit(6)
+    df.loc[3] = df.loc[1]
+    monkeypatch.setattr(preprocess, "load_config", lambda: {"drop_duplicates": True})
+    assert len(clean(df)) == 5
+    assert len(clean(df, drop_duplicates=False)) == 6  # tham số ghi đè config
 
 
 def test_clean_loai_trung_giu_ban_dau_va_giu_nhan_index():
     df = make_credit(6)
     df.loc[3] = df.loc[1]  # dòng 3 trùng hoàn toàn dòng 1
-    out = clean(df)
+    out = clean(df, drop_duplicates=True)
     assert len(out) == 5
     assert list(out.index) == [0, 1, 2, 4, 5]  # không reset index, giữ bản đầu (1)
 
 
-def test_clean_gop_nhan_roi_moi_loai_trung():
-    # hai dòng chỉ khác EDUCATION 5 vs 6 -> sau gộp thành 4 thì trùng -> bị loại
+def test_clean_doi_ma_roi_moi_loai_trung():
+    # hai dòng chỉ khác EDUCATION 5 vs 6 -> sau đổi mã cùng thành 5 thì trùng -> bị loại
     df = make_credit(3)
     df.loc[1] = df.loc[0]
     df.loc[0, "EDUCATION"], df.loc[1, "EDUCATION"] = 5, 6
-    out = clean(df)
+    out = clean(df, drop_duplicates=True)
     assert len(out) == 2 and list(out.index) == [0, 2]
 
 
-def test_clean_khong_sua_input_va_luy_dang():
+@pytest.mark.parametrize("drop", [False, True])
+def test_clean_khong_sua_input_va_luy_dang(drop):
     df = make_credit(50)
-    df.loc[0, "EDUCATION"] = 5
+    df.loc[0, "EDUCATION"] = 6
+    df.loc[3] = df.loc[2]
     df.loc[1, "MARRIAGE"] = 0
     goc = df.copy()
-    out = clean(df)
+    out = clean(df, drop_duplicates=drop)
     pd.testing.assert_frame_equal(df, goc)
-    pd.testing.assert_frame_equal(clean(out), out)
+    pd.testing.assert_frame_equal(clean(out, drop_duplicates=drop), out)
 
 
 # ------------------------------------------------------------------ signed_log
@@ -73,7 +93,7 @@ def feature_names(pre):
     return list(pre.named_steps["columns"].get_feature_names_out())
 
 
-@pytest.mark.parametrize("use_derived,dim", [(True, 33), (False, 29)])
+@pytest.mark.parametrize("use_derived,dim", [(True, 34), (False, 30)])
 def test_preprocessor_so_chieu_dau_ra(use_derived, dim):
     df = prep_df()
     X = build_preprocessor(use_derived).fit_transform(df)
@@ -84,16 +104,16 @@ def test_preprocessor_so_chieu_dau_ra(use_derived, dim):
 def test_preprocessor_khong_derived_khong_can_cot_dan_xuat():
     df = clean(make_credit(100))  # chưa add_derived_features
     X = build_preprocessor(use_derived=False).fit_transform(df)
-    assert X.shape[1] == 29
+    assert X.shape[1] == 30
 
 
 def test_preprocessor_ten_cot_va_thu_tu():
     pre = build_preprocessor().fit(prep_df())
     names = feature_names(pre)
-    assert len(names) == 33 and len(set(names)) == 33
-    assert names[:9] == ["SEX_1", "SEX_2", "EDUCATION_1", "EDUCATION_2", "EDUCATION_3", "EDUCATION_4",
-                         "MARRIAGE_1", "MARRIAGE_2", "MARRIAGE_3"]
-    assert names[9:22] == MONEY_COLS
+    assert len(names) == 34 and len(set(names)) == 34
+    assert names[:10] == ["SEX_1", "SEX_2", "EDUCATION_1", "EDUCATION_2", "EDUCATION_3", "EDUCATION_4",
+                          "EDUCATION_5", "MARRIAGE_1", "MARRIAGE_2", "MARRIAGE_3"]
+    assert names[10:23] == MONEY_COLS
     assert names[-4:] == ["UTIL_RATIO", "PAY_RATIO", "N_LATE", "LATE_TREND"]
 
 

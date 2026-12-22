@@ -1,14 +1,14 @@
 """Mục 2.4(c): chuyển sang hồi quy trên score của lớp "vỡ nợ" (#23).
 
-1. Huấn luyện Logistic và SVM RBF chỉ trên train (dạng 33 chiều).
+1. Huấn luyện Logistic và SVM RBF chỉ trên train (dạng đầy đủ "full").
 2. Lấy decision_function cho train và validation làm đầu ra mới (logit với Logistic,
    khoảng cách có dấu tới siêu phẳng với SVM).
-3. Hồi quy score bằng Ridge và K-NN Regressor trên dữ liệu 33 chiều và 11 chiều (PCA fit trên train),
+3. Hồi quy score bằng Ridge và K-NN Regressor trên dữ liệu đầy đủ và 11 chiều (PCA fit trên train),
    đủ 3 tỉ lệ chia, dùng đúng phân hoạch của mục 4.4 (`make_splits`, truy cập bằng `.loc`).
 4. Báo cáo R², RMSE, MAE trên validation (dự án chỉ có train/validation; plan 4.5 ghi "test").
 
 Quy ước thiết kế (docs/plan.md 4.5):
-- Score là MỤC TIÊU CỐ ĐỊNH, sinh từ bộ phân loại huấn luyện trên 33 chiều; chỉ ĐẦU VÀO của hồi quy đổi giữa 33 và 11 chiều.
+- Score là MỤC TIÊU CỐ ĐỊNH, sinh từ bộ phân loại huấn luyện trên dữ liệu đầy đủ; chỉ ĐẦU VÀO của hồi quy đổi giữa đầy đủ và 11 chiều.
   Nhờ vậy "Ridge 11 chiều" đo lượng thông tin mất khi giảm chiều. (Nếu bộ phân loại Logistic cũng học trên 11 chiều thì
   logit là hàm tuyến tính đúng của chính 11 đặc trưng đó và Ridge luôn có R² = 1 – tầm thường.)
 - Tham số Logistic lấy từ `results/results_logistic.csv` (kịch bản K1, cùng (tỉ lệ, dạng "full", seed)) để dùng đúng mô hình đã
@@ -73,7 +73,7 @@ def _regressor_grid(cfg):
 
 
 def fit_regressors(X_train, s_train, X_val, s_val, cfg, data_form="full", seed=0, n_jobs=1, pipeline_factory=None):
-    """Ridge và K-NN Regressor học score từ X (33 chiều "full" hoặc PCA 11 chiều "pca11"); trả về list dict, mỗi regressor một dòng.
+    """Ridge và K-NN Regressor học score từ X (đầy đủ "full" hoặc PCA 11 chiều "pca11"); trả về list dict, mỗi regressor một dòng.
 
     Mỗi dòng: regressor, data_form, params ({"alpha": ..} | {"n_neighbors": ..}), train/val = R²/RMSE/MAE, cv_r2, train_time_s.
     Dò `alpha` (cfg['score_regression']['ridge_alpha']) / `k` (['knn_k']) bằng KFold(cv_folds, shuffle, seed) tối ưu R² trên train.
@@ -114,7 +114,7 @@ def _logistic_params(csv_path, ratio, seed, cfg, X_tr, y_tr):
 
 
 def _fit_score_model(source, cfg, ratio, seed, X_tr, y_tr, logistic_csv):
-    """Fit bộ phân loại tạo score trên TRAIN (33 chiều). Trả về (pipeline đã fit, params, thông tin nguồn tham số, thời gian)."""
+    """Fit bộ phân loại tạo score trên TRAIN (dữ liệu đầy đủ). Trả về (pipeline đã fit, params, thông tin nguồn tham số, thời gian)."""
     t0 = time.perf_counter()
     if source == "logistic":
         params, how = _logistic_params(logistic_csv, ratio, seed, cfg, X_tr, y_tr)

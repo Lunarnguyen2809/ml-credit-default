@@ -52,10 +52,10 @@ def famd(tr):
 
 def test_pca_input_chieu_ten_cot_index(tr, va):
     pre, Xtr, Xva = pca_input(tr, va)
-    assert Xtr.shape == (len(tr), 33) and Xva.shape == (len(va), 33)
+    assert Xtr.shape == (len(tr), 34) and Xva.shape == (len(va), 34)
     assert list(Xtr.columns) == list(Xva.columns)
     assert list(Xtr.index) == list(tr.index) and list(Xva.index) == list(va.index)
-    assert pca_input(tr, use_derived=False)[1].shape[1] == 29
+    assert pca_input(tr, use_derived=False)[1].shape[1] == 30
     assert pca_input(tr)[2] is None  # không có val
 
 
@@ -84,7 +84,7 @@ def test_fit_pca_chi_tren_train_doi_val_khong_doi_mo_hinh(tr, va):
 def test_fit_pca_n_components_va_ti_le_giai_thich(tr):
     _, Xtr, _ = pca_input(tr)
     full = fit_pca(Xtr)
-    assert full.n_components_ == 33
+    assert full.n_components_ == 34
     r = explained_ratio(full)
     assert r.sum() == pytest.approx(1.0)
     assert np.all(np.diff(r) <= 1e-12)  # không tăng
@@ -195,7 +195,7 @@ def test_get_loadings_pca_la_tuong_quan_voi_thanh_phan(tr):
     _, Xtr, _ = pca_input(tr)
     pca = fit_pca(Xtr, n_components=4)
     load = get_loadings(pca, list(Xtr.columns))
-    assert load.shape == (33, 4) and list(load.columns) == ["PC1", "PC2", "PC3", "PC4"]
+    assert load.shape == (34, 4) and list(load.columns) == ["PC1", "PC2", "PC3", "PC4"]
     Z = pca.transform(Xtr)
     # đầu vào đã chuẩn hóa -> loading = hệ số tương quan giữa đặc trưng và thành phần
     # (sai khác hệ số sqrt(n/(n-1)) do sklearn dùng ddof=1, StandardScaler dùng ddof=0)

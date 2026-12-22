@@ -1,4 +1,4 @@
-"""Đánh giá dự đoán so với thực tế (mục 2.4(b), K1b, issue #22): tỉ lệ 7:3, dạng 33 chiều ("full").
+"""Đánh giá dự đoán so với thực tế (mục 2.4(b), K1b, issue #22): tỉ lệ 7:3, dạng đầy đủ ("full").
 
 Luồng: với mỗi mô hình trong `MODELS` và mỗi seed, `fit_run` đọc tham số tốt nhất của kịch bản K1 từ
 `results/results_<mô hình>.csv`, fit lại pipeline CHỈ trên train, chấm điểm validation và kiểm tra PR-AUC khớp

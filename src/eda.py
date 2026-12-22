@@ -31,7 +31,7 @@ AGE_BINS = [20, 30, 40, 50, 60, 80]
 LIMIT_BINS = [0, 50_000, 100_000, 150_000, 200_000, 300_000, 500_000, 1_000_000]
 
 SEX_NAMES = {1: "Nam", 2: "Nữ"}
-EDU_NAMES = {1: "Sau ĐH", 2: "Đại học", 3: "THPT", 4: "Khác"}
+EDU_NAMES = {1: "Sau ĐH", 2: "Đại học", 3: "THPT", 4: "Khác", 5: "Không rõ"}
 MAR_NAMES = {1: "Có gia đình", 2: "Độc thân", 3: "Khác"}
 
 _DPI = 120

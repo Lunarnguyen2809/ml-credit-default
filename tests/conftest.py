@@ -10,7 +10,7 @@ def make_credit(n=300, seed=0):
         {
             "LIMIT_BAL": rng.integers(1, 30, n) * 10000.0,
             "SEX": rng.integers(1, 3, n),
-            "EDUCATION": rng.integers(1, 5, n),
+            "EDUCATION": rng.integers(1, 6, n),
             "MARRIAGE": rng.integers(1, 4, n),
             "AGE": rng.integers(21, 70, n),
         }

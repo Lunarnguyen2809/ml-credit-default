@@ -12,40 +12,47 @@ from sklearn.compose import ColumnTransformer
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
-from src.config import DATA_DIR
+from src.config import DATA_DIR, load_config
 from src.data import BILL_AMT, DERIVED_COLS, MONEY_COLS, PAY_STATUS, PROFILE_CAT
 
 
-def clean(df: pd.DataFrame) -> pd.DataFrame:
-    """Làm sạch theo bảng 2.2; trả về bản sao, không sửa df đầu vào.
+EDU_UNKNOWN = 5  # EDUCATION 0, 5, 6: mã không có trong mô tả dữ liệu -> "không rõ"
 
-    - EDUCATION: gộp 0, 5, 6 vào 4 ("khác")
+
+def clean(df: pd.DataFrame, drop_duplicates: bool | None = None) -> pd.DataFrame:
+    """Làm sạch (#4, sửa theo nhận xét của thầy ở #56); trả về bản sao, không sửa df đầu vào.
+
+    - EDUCATION: 0, 5, 6 (mã không có trong mô tả dữ liệu) -> 5 = "không rõ"; mã 4 = "khác" giữ riêng
     - MARRIAGE: gộp 0 vào 3 ("khác")
-    - loại bản ghi trùng hoàn toàn (giữ bản đầu tiên)
+    - bản ghi trùng hoàn toàn: mặc định GIỮ. Dữ liệu không có mã khách hàng, và phần lớn dòng trùng là
+      khách có mọi sao kê bằng 0, nên hai dòng giống hệt nhau không chứng tỏ là cùng một người.
+      `drop_duplicates=True` loại chúng (giữ bản đầu tiên) để so sánh; `None` đọc cờ
+      `drop_duplicates` trong configs/experiment.yaml.
 
-    In ra số mẫu bị gộp (theo từng giá trị gốc) và số dòng trùng bị loại.
+    In ra số mẫu bị đổi mã (theo từng giá trị gốc) và số dòng trùng.
 
-    Thứ tự: gộp nhãn TRƯỚC, loại trùng SAU. Gộp nhãn có thể làm các dòng vốn chỉ khác
-    nhau ở giá trị hiếm (vd EDUCATION 5 và 6) trở nên giống hệt nhau, nên loại
-    trùng được làm sau khi gộp phòng trường hợp gộp nhãn tạo thêm bản trùng (trên
-    dữ liệu này số trùng trước/sau gộp đều là 35). Nhờ vậy hàm cũng lũy đẳng:
-    clean(clean(df)) == clean(df).
+    Đổi mã TRƯỚC, xét trùng SAU, vì đổi mã có thể làm các dòng chỉ khác nhau ở mã hiếm (vd EDUCATION
+    5 và 6) thành giống hệt nhau. Hàm lũy đẳng: clean(clean(df)) == clean(df).
 
-    index KHÔNG reset sau khi loại trùng — giữ số dòng gốc (0..29999, có lỗ hổng)
-    để truy vết; bước chia dữ liệu (#6) phải lưu nhãn `.index` và truy cập bằng
-    `.loc`, không dùng vị trí `.iloc`.
+    index KHÔNG reset (nếu loại trùng thì có lỗ hổng); bước chia dữ liệu (#6) phải lưu nhãn `.index`
+    và truy cập bằng `.loc`, không dùng vị trí `.iloc`.
     """
+    if drop_duplicates is None:
+        drop_duplicates = load_config()["drop_duplicates"]
     out = df.copy()
 
-    for col, old_vals, new_val in (("EDUCATION", (0, 5, 6), 4), ("MARRIAGE", (0,), 3)):
+    for col, old_vals, new_val in (("EDUCATION", (0, 6), EDU_UNKNOWN), ("MARRIAGE", (0,), 3)):
         for v in old_vals:
             n = int((out[col] == v).sum())
             print(f"{col} = {v} -> {new_val}: {n} mẫu")
         out[col] = out[col].replace(list(old_vals), new_val)
 
-    n_before = len(out)
-    out = out.drop_duplicates(keep="first")
-    print(f"Loại bản ghi trùng hoàn toàn: {n_before - len(out)} dòng (còn {len(out)})")
+    n_dup = int(out.duplicated(keep="first").sum())
+    if drop_duplicates:
+        out = out.drop_duplicates(keep="first")
+        print(f"Loại bản ghi trùng hoàn toàn: {n_dup} dòng (còn {len(out)})")
+    else:
+        print(f"Bản ghi trùng hoàn toàn: {n_dup} dòng, giữ nguyên (tổng {len(out)})")
     return out
 
 
@@ -102,7 +109,7 @@ def make_splits(y: pd.Series, seeds, ratios: dict, strata: pd.Series | None = No
     - `strata`: nhãn phân tầng; mặc định phân tầng theo `y`. Mô-đun 2 tầng truyền vào
       (cụm × nhãn).
     - Trả về {(tên tỉ lệ, seed): (train_idx, val_idx)}; idx là **nhãn index của y**
-      (np.ndarray), không phải vị trí, nên vẫn đúng sau khi clean() loại dòng trùng.
+      (np.ndarray), không phải vị trí, nên vẫn đúng khi clean() loại dòng trùng.
 
     Lưu ý: data/ bị gitignore nên mỗi thành viên tự sinh lại bằng save_splits; cùng seed
     thì ra cùng phân hoạch. Phải sinh SAU clean() (#4) để mọi người dùng cùng tập dòng đã làm sạch.
@@ -156,13 +163,13 @@ def build_preprocessor(use_derived: bool = True) -> Pipeline:
     """Pipeline (imblearn) mã hóa + log + scale (mục 4.1, bước 6-7); fit CHỈ trên train.
 
     Bước 1, ColumnTransformer:
-    - one-hot SEX/EDUCATION/MARRIAGE (2 + 4 + 3 = 9 cột; sau clean() EDUCATION chỉ còn 1..4,
+    - one-hot SEX/EDUCATION/MARRIAGE (2 + 5 + 3 = 10 cột; sau clean() EDUCATION chỉ còn 1..5,
       MARRIAGE 1..3). `handle_unknown="ignore"`: nhãn lạ ở validation thành vector 0, không lỗi.
     - signed_log cho `MONEY_COLS` (13 cột tiền: LIMIT_BAL, BILL_AMT1..6, PAY_AMT1..6)
     - AGE, PAY_1..PAY_6 (giữ dạng số thứ bậc) và, nếu `use_derived`, `DERIVED_COLS` đi thẳng qua
     Bước 2, StandardScaler trên toàn bộ cột (kể cả one-hot) -> trung bình 0, độ lệch chuẩn 1 trên train.
 
-    Đầu ra 33 chiều (29 nếu `use_derived=False`; khi đó df đầu vào không cần có cột dẫn xuất).
+    Đầu ra 34 chiều (30 nếu `use_derived=False`; khi đó df đầu vào không cần có cột dẫn xuất).
     Thứ tự cột: one-hot, tiền (log), AGE, PAY_1..6, [dẫn xuất]. `get_feature_names_out()` trả về
     tên cột theo đúng thứ tự (vd "SEX_1", "LIMIT_BAL", "PAY_1", "UTIL_RATIO"), dùng cho PCA loadings.
 
