@@ -77,6 +77,7 @@ results/
   figures/                hình cho báo cáo (7 hình EDA do src/eda.py sinh ra, xem mục "Vẽ lại hình EDA"; `default_rate_by_n_late.png` do `notebooks/02_eda.ipynb` sinh ra (mục 6, đặc trưng dẫn xuất); 10 hình PCA/FAMD `pca_*.png`, `famd_*.png` do `notebooks/02_reduce.ipynb` sinh ra; 3 hình `tsne_*.png` và bảng `results/reduce_compare.csv` do `notebooks/02c_compare_reduce.ipynb` sinh ra; 6 hình `cluster_*.png` do `notebooks/04_cluster.ipynb` sinh ra; `nb_validation_curve.png`, `nb_learning_curve.png` do `notebooks/03_naive_bayes.ipynb` sinh ra; `logistic_validation_curve.png`, `logistic_learning_curve.png` do `notebooks/03_logistic.ipynb` sinh ra; `balancing_pr_auc_f1.png`, `balancing_precision_recall.png` do `notebooks/03b_balancing.ipynb` sinh ra; `score_reg_r2_bar.png`, `score_reg_pred_vs_actual.png` do `notebooks/05_score_reg.ipynb` sinh ra; 4 hình `k1b_*.png` do `notebooks/03d_pred_vs_actual.ipynb` sinh ra; 2 hình `issue16_k3_33d_vs_29d_7-3.png`, `issue16_k3_per_seed_7-3.png` do `notebooks/03c_derived_features.ipynb` sinh ra; `svm_cv_heatmap.png` do `notebooks/03_svm_rbf.ipynb` sinh ra)
 report/giua-ky/           báo cáo giữa kỳ LaTeX (XeLaTeX, chạy build.sh), main.pdf
 scripts/ablation_clean.py so sánh cách làm sạch (#56): `python -m scripts.ablation_clean` -> `results/ablation_clean_7-3.csv`
+scripts/ablation_preprocess.py so sánh cách tiền xử lý (#57): `python -m scripts.ablation_preprocess` -> `results/ablation_preprocess_7-3.csv`
 scripts/create_issues.sh  tạo label, milestone và issue trên GitHub
 tests/                    pytest cho hàm dùng chung trong src/ (dữ liệu giả lập)
 .github/workflows/        CI: chạy pytest mỗi lần push / pull request
@@ -97,7 +98,7 @@ Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua 5 seed.
 
 - **K1. Phân loại (2.4a):** 3 mô hình (NB, Logistic, SVM RBF)
   × 3 tỉ lệ train:validation (8:2, 7:3, 6:4)
-  × 2 dạng dữ liệu: 34 chiều đầy đủ / 11 chiều PCA
+  × 2 dạng dữ liệu: 52 chiều đầy đủ / 17 chiều PCA (nhãn trong CSV vẫn là `pca11`)
 - **K1b. Dự đoán so với thực tế (2.4b)**, tỉ lệ 7:3:
   confusion matrix, ROC và PR chồng 3 mô hình, mỗi mô hình hai ngưỡng (mặc định và oof);
   calibration (reliability diagram), Brier score và ECE;
@@ -106,7 +107,7 @@ Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua 5 seed.
   của mô hình
 - **K2. Tăng cường dữ liệu:** B0 không xử lý / B1 `class_weight` / B2 SMOTENC
   – tỉ lệ 7:3, 3 mô hình
-- **K3. Đặc trưng dẫn xuất:** có (34 chiều) / không (30 chiều) – tỉ lệ 7:3
+- **K3. Đặc trưng dẫn xuất:** có (52 chiều) / không (48 chiều) – tỉ lệ 7:3
 - **K4. Đối chứng FAMD** 11 chiều – tỉ lệ 7:3, 3 mô hình
 - **K5. Hồi quy trên score (2.4c):** 2 score (Logistic, SVM) × Ridge, K-NN
   × 2 dạng dữ liệu × 3 tỉ lệ
@@ -116,15 +117,15 @@ Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua 5 seed.
 - **K7. Công bằng:** recall, FPR theo SEX và nhóm tuổi; có / không có SEX
 - **K8. (Mở rộng)** mô-đun 2 tầng M1, M2, M4, M4' – tỉ lệ 7:3
 
-> **Đang sửa theo nhận xét của thầy (#62).** Từ #56, `clean()` giữ đủ 30.000 dòng và tách EDUCATION nên dữ liệu có 34 chiều.
+> **Đang sửa theo nhận xét của thầy (#62).** Từ #56, `clean()` giữ đủ 30.000 dòng và tách EDUCATION. Từ #57, chỉ cột liên tục được chuẩn hóa (cột 0/1 giữ nguyên), mỗi `PAY_k` tách thành 3 cờ trạng thái (−2, −1, 0) và số tháng trễ, `LATE_TREND` tính trên số tháng trễ; dữ liệu có 52 chiều, PCA giữ 17.
 > Notebook 02–05, `results/results_*.csv` và báo cáo giữa kỳ vẫn là số cũ (29.965 dòng, 33 chiều) cho tới khi chạy lại (chạy K1 trước `03d` và `05`, vì hai notebook này đọc tham số K1 từ csv).
 > Bản "trước" lưu ở `results/truoc_sua/`.
 
-Dữ liệu 34 chiều = 30 chiều sau mã hóa + 4 đặc trưng dẫn xuất.
+Dữ liệu 52 chiều = 48 chiều sau mã hóa + 4 đặc trưng dẫn xuất.
 Cờ `use_derived` trong `configs/experiment.yaml` bật/tắt 4 đặc trưng này
 (mặc định `true`; K3 ở tỉ lệ 7:3 chạy `false`).
-30 chiều sau mã hóa gồm: `LIMIT_BAL`, `AGE`, `SEX` one-hot 2, `EDUCATION` one-hot 5,
-`MARRIAGE` one-hot 3, `PAY_1..6`, `BILL_AMT1..6`, `PAY_AMT1..6`.
+48 chiều sau mã hóa gồm: `LIMIT_BAL`, `AGE`, `SEX` one-hot 2, `EDUCATION` one-hot 5,
+`MARRIAGE` one-hot 3, `PAY_1..6` (mỗi tháng 3 cờ trạng thái + 1 số tháng trễ, tổng 24), `BILL_AMT1..6`, `PAY_AMT1..6`.
 
 ### Phân hoạch train/validation
 
