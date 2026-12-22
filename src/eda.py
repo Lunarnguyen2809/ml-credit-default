@@ -127,6 +127,16 @@ def plot_default_rate_pay1(df: pd.DataFrame, path=FIG_DIR / "default_rate_by_pay
     return save_fig(fig, path)
 
 
+def plot_default_rate_by_n_late(df: pd.DataFrame, path=FIG_DIR / "default_rate_by_n_late.png") -> Path:
+    """Tỉ lệ vỡ nợ theo `N_LATE` (số tháng trễ hạn trong 6 tháng); `df` phải có cột N_LATE
+    (từ `add_derived_features`). Không nằm trong `make_all_figures`: hình do `notebooks/02_eda.ipynb` sinh ra."""
+    tab = default_rate_by(df, "N_LATE")
+    fig, ax = plt.subplots(figsize=(9, 4.5))
+    _bar_rate(ax, tab, tab.index.tolist(), "Tỉ lệ vỡ nợ theo N_LATE",
+              "N_LATE (số tháng trễ hạn trong 6 tháng, PAY_x >= 1)", df[TARGET].mean())
+    return save_fig(fig, path)
+
+
 def plot_default_rate_limit(df: pd.DataFrame, path=FIG_DIR / "default_rate_by_limit_bal.png") -> Path:
     """(2) Tỉ lệ vỡ nợ theo khoảng LIMIT_BAL: hạn mức thấp có rủi ro cao hơn không."""
     tab = default_rate_by(df, "LIMIT_BAL", bins=LIMIT_BINS)
