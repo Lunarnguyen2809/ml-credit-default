@@ -1,0 +1,102 @@
+\section{Cơ sở lý thuyết}\label{sec:p2-lythuyet}
+
+Mục này chỉ nhắc lại phần lý thuyết thực sự được dùng ở các mục sau. Ký hiệu: $\mathbf{x}\in\mathbb{R}^{d}$ là vector đặc trưng sau tiền xử lý ($d=33$), $y\in\{0,1\}$ là nhãn ($1$ là vỡ nợ), tập huấn luyện có $n$ mẫu.
+
+\subsection{Naive Bayes Gauss}\label{subsec:p2-nb}
+% nguồn: src/models.py::build_naive_bayes; configs/experiment.yaml grids.naive_bayes; sklearn GaussianNB
+Naive Bayes là mô hình \emph{sinh}: mô hình hóa $p(\mathbf{x}\mid y)$ và $p(y)$ rồi suy ra hậu nghiệm theo định lý Bayes~\cite{bishop2006,hastie2009,sklearn2011}. Giả định ``ngây thơ'' là các đặc trưng độc lập có điều kiện theo lớp, và mỗi đặc trưng có phân phối Gauss trong từng lớp:
+\begin{equation}\label{eq:p2-nb}
+  p(y=c\mid\mathbf{x}) \;\propto\; \pi_c\prod_{j=1}^{d}\mathcal{N}\!\left(x_j;\mu_{cj},\sigma_{cj}^{2}\right),\qquad
+  \mathcal{N}(x;\mu,\sigma^{2})=\frac{1}{\sqrt{2\pi\sigma^{2}}}\exp\!\Big(-\frac{(x-\mu)^{2}}{2\sigma^{2}}\Big),
+\end{equation}
+trong đó $\pi_c$, $\mu_{cj}$, $\sigma_{cj}^{2}$ là tần suất lớp, trung bình và phương sai ước lượng trên train. Mô hình không có tham số phạt độ phức tạp; tham số duy nhất được dò là \texttt{var\_smoothing} $\varepsilon$: scikit-learn cộng vào mọi phương sai một lượng $\varepsilon\cdot\max_j \mathrm{Var}(x_j)$ (phương sai lớn nhất trong các đặc trưng). Với $\varepsilon$ nhỏ đó chỉ là hiệu chỉnh số học; với $\varepsilon$ lớn (cỡ 1--3 trên dữ liệu đã chuẩn hóa) phương sai của hai lớp xích lại gần nhau và xác suất bớt cực đoan. Vì vậy đây là thứ gần nhất với regularization mà Naive Bayes có, nhưng không phải phạt trên tham số. Lưới dò: $\varepsilon\in\{10^{-9},10^{-7},10^{-5},10^{-3},10^{-1},0{,}3,1,3,10\}$. Giả định độc lập bị vi phạm rõ trên dữ liệu này: các cột \texttt{BILL\_AMT} tương quan đôi một $0{,}80$--$0{,}95$ (mục~\ref{sec:p3}), nên xác suất đầu ra thường kém hiệu chuẩn dù thứ hạng vẫn dùng được.
+
+\subsection{Hồi quy logistic và regularization}\label{subsec:p2-logistic}
+% nguồn: src/models.py::build_logistic; configs/experiment.yaml grids.logistic
+Hồi quy logistic là mô hình \emph{phân biệt}, mô hình hóa trực tiếp hậu nghiệm:
+\begin{equation}\label{eq:p2-logit}
+  p(y=1\mid\mathbf{x})=\sigma(z),\quad z=\mathbf{w}^{\top}\mathbf{x}+b,\quad \sigma(z)=\frac{1}{1+e^{-z}} .
+\end{equation}
+Ranh giới quyết định $z=0$ là siêu phẳng, tức tuyến tính theo 33 đặc trưng. Tham số được ước lượng bằng cực tiểu hóa cross-entropy có phạt~\cite{bishop2006,hastie2009}:
+\begin{equation}\label{eq:p2-logloss}
+  \min_{\mathbf{w},b}\; \underbrace{\Omega(\mathbf{w})}_{\text{phạt}}\;+\;C\sum_{i=1}^{n}\Big[-y_i\log p_i-(1-y_i)\log(1-p_i)\Big],
+\end{equation}
+với $\Omega(\mathbf{w})=\|\mathbf{w}\|_{1}$ (L1), $\tfrac12\|\mathbf{w}\|_{2}^{2}$ (L2), hoặc dạng tổng quát elastic-net $\Omega=\rho\|\mathbf{w}\|_1+\tfrac{1-\rho}{2}\|\mathbf{w}\|_2^2$. Trong thí nghiệm chúng em chỉ dò L1 và L2 (không dùng elastic-net). $C>0$ là nghịch đảo độ mạnh của phạt: $C$ nhỏ thì phạt mạnh, hệ số bị co về 0; L1 còn đặt nhiều hệ số đúng bằng 0 (chọn đặc trưng), L2 chỉ co đều. Hệ số chặn $b$ không bị phạt. Cấu hình trong \texttt{src/models.py}: bộ giải \texttt{saga} (hỗ trợ cả L1 lẫn L2), \texttt{max\_iter}$=5000$, và lưới $C\in\{0{,}001;0{,}01;0{,}1;1;10;100\}\times\{\text{L1},\text{L2}\}$. Vì phạt chỉ có nghĩa khi các đặc trưng cùng thang đo, bước chuẩn hóa ở mục~\ref{sec:p3} là điều kiện cần.
+
+\subsection{SVM nhân RBF}\label{subsec:p2-svm}
+% nguồn: configs/experiment.yaml grids.svm_rbf; src/models.py::build_svm_rbf (SVC(kernel="rbf", cache_size=1000), không bật probability), tune/prefix_grid; notebooks/03_svm_rbf.ipynb (gamma="scale" thực tế 0,0303 và 0,037); results/results_svm_rbf.csv (K1, 30 dòng, tune_subsample=10000)
+Máy vector hỗ trợ (SVM)~\cite{cortes1995} cũng là mô hình \emph{phân biệt}, nhưng không mô hình hóa xác suất: nó tìm siêu phẳng lề cực đại trong một không gian đặc trưng $\varphi(\mathbf{x})$ được ngầm định bởi hàm nhân. Với nhãn đổi thành $t_i\in\{-1,+1\}$, bài toán lề mềm là
+\begin{equation}\label{eq:p2-svm}
+  \min_{\mathbf{w},b,\boldsymbol{\xi}}\ \tfrac12\|\mathbf{w}\|_2^2 + C\sum_{i=1}^{n}\xi_i
+  \quad\text{với}\quad t_i\big(\mathbf{w}^{\top}\varphi(\mathbf{x}_i)+b\big)\ge 1-\xi_i,\ \ \xi_i\ge 0,
+\end{equation}
+trong đó $\xi_i$ là độ vi phạm lề của mẫu $i$. Giải qua bài toán đối ngẫu, hàm quyết định chỉ cần hàm nhân $K(\mathbf{x},\mathbf{x}')=\varphi(\mathbf{x})^{\top}\varphi(\mathbf{x}')$:
+\begin{equation}\label{eq:p2-svmdec}
+  f(\mathbf{x})=\sum_{i\in\mathrm{SV}}\alpha_i t_i\,K(\mathbf{x}_i,\mathbf{x})+b,\qquad
+  K(\mathbf{x},\mathbf{x}')=\exp\!\big(-\gamma\|\mathbf{x}-\mathbf{x}'\|_2^{2}\big),
+\end{equation}
+với $\alpha_i>0$ chỉ ở các \emph{vector hỗ trợ} (SV), và $K$ là nhân RBF (Gauss). Dự đoán lớp vỡ nợ khi $f(\mathbf{x})>0$; ranh giới $f=0$ phi tuyến theo $\mathbf{x}$, khác logistic.
+
+Hai siêu tham số quyết định độ phức tạp. $C$ là hệ số phạt vi phạm lề (vai trò gần với $C$ của logistic): $C$ nhỏ cho lề rộng, chịu nhiều vi phạm, tức regularization mạnh; $C$ lớn ép khớp train sát hơn. $\gamma$ là nghịch đảo bán kính ảnh hưởng của một vector hỗ trợ: $\gamma$ nhỏ làm hàm quyết định trơn (gần tuyến tính), $\gamma$ lớn làm nó cục bộ và dễ overfit. Với \texttt{gamma="scale"}, scikit-learn đặt $\gamma=1/(d\cdot\mathrm{Var}(X))$ trên dữ liệu đã qua pipeline; trên mẫu con của lượt 7:3 seed 0, giá trị này là $0{,}0303$ (33 chiều) và $0{,}037$ (PCA 11). Vì nhân RBF dựa trên khoảng cách Euclid nên dữ liệu phải cùng thang đo; bước chuẩn hóa ở mục~\ref{sec:p3} nằm trong \texttt{Pipeline} và chỉ fit trên train.
+
+\textbf{Điểm quyết định không phải xác suất.} $f(\mathbf{x})$ là khoảng cách có dấu (đã nhân tỉ lệ) tới ranh giới, không nằm trong $[0,1]$. Có thể ánh xạ $f$ thành xác suất bằng Platt scaling~\cite{platt1999} (một hàm sigmoid học thêm bằng CV nội bộ), nhưng chúng em không bật \texttt{probability} của \texttt{SVC} vì tốn thêm thời gian; do đó SVM \emph{không có Brier và ECE}, còn PR-AUC và ROC-AUC vẫn tính được vì chỉ cần thứ hạng của $f$. Ngưỡng mặc định là $f=0$; để so sánh F1 công bằng, ngưỡng tối ưu cũng được chọn theo quy tắc out-of-fold ở~\eqref{eq:p2-thr} (trên $f$ thay cho xác suất).
+
+\textbf{Cấu hình dò.} Lưới $C\in\{0{,}1;1;10\}$ và $\gamma\in\{\texttt{scale};0{,}01;0{,}1\}$ (9 tổ hợp), tối ưu PR-AUC bằng CV 5-fold. Huấn luyện SVM RBF có chi phí cỡ $O(n^2)$ đến $O(n^3)$ theo số mẫu, nên lưới được dò trên một mẫu con phân tầng 10\,000 dòng của train, rồi mô hình cuối được huấn luyện lại trên \emph{toàn bộ} train với tham số đã chọn (cột \texttt{tune\_subsample}$=10000$ trong \texttt{results\_svm\_rbf.csv}). Hệ quả là $C$, $\gamma$ được chọn trên ít dữ liệu hơn mô hình cuối, một điểm cần nhớ khi đọc mục~\ref{sec:p5:svm}.
+
+\subsection{Phân tích thành phần chính (PCA)}\label{subsec:p2-pca}
+% nguồn: src/reduce.py::fit_pca (sklearn PCA, random_state=seed)
+PCA~\cite{jolliffe2016} tìm các hướng trực giao có phương sai lớn nhất. Gọi $\mathbf{S}$ là ma trận hiệp phương sai của dữ liệu đã tâm hóa trên train, $\mathbf{S}\mathbf{v}_k=\lambda_k\mathbf{v}_k$ với $\lambda_1\ge\lambda_2\ge\dots\ge\lambda_d$. Thành phần thứ $k$ là $t_k=\mathbf{v}_k^{\top}(\mathbf{x}-\bar{\mathbf{x}})$ và tỉ lệ phương sai giải thích tích lũy khi giữ $m$ thành phần là
+\begin{equation}\label{eq:p2-evr}
+  \mathrm{EVR}(m)=\frac{\sum_{k=1}^{m}\lambda_k}{\sum_{k=1}^{d}\lambda_k}.
+\end{equation}
+Các thành phần có phương sai lớn không nhất thiết liên quan đến nhãn, vì PCA không nhìn $y$. Chúng em chọn $m=11$ (một phần ba của 33) và đọc ý nghĩa từng thành phần qua \emph{loading} $\mathbf{v}_k$. PCA được fit trên train (sau bước chuẩn hóa) và áp dụng \texttt{transform} cho tập kiểm định; trong CV nó nằm bên trong \texttt{Pipeline}.
+
+\subsection{FAMD cho dữ liệu hỗn hợp}\label{subsec:p2-famd}
+% nguồn: src/reduce.py::fit_famd (prince.FAMD, rescale_with_std=False mặc định, tổng quán tính 30)
+FAMD (Factor Analysis of Mixed Data)~\cite{pages2014} là PCA cho dữ liệu có cả biến số và biến phân loại, cài đặt trong thư viện \texttt{prince}~\cite{prince_lib}. Biến số được chuẩn hóa (trung bình 0, độ lệch chuẩn 1), nên mỗi biến số đóng góp quán tính $1$. Biến phân loại có $q$ mức được mã hóa one-hot kiểu MCA: cột chỉ thị của mức $\ell$ được chia cho $\sqrt{p_\ell}$ ($p_\ell$ là tần suất mức đó) và tâm hóa, nên mức hiếm không bị thổi phồng; một biến phân loại đóng góp quán tính $q-1$ cho cả biến chứ không phải $q$ cho $q$ cột one-hot. Tổng quán tính khi đó là
+\begin{equation}\label{eq:p2-inertia}
+  I_{\text{tot}} \;=\; p_{\text{số}} + \sum_{v\in\text{cat}}(q_v-1) \;=\; 24 + (9-3)=30,
+\end{equation}
+với 24 cột số (20 gốc và 4 dẫn xuất) và ba biến \texttt{SEX}, \texttt{EDUCATION}, \texttt{MARRIAGE} có tổng 9 mức. Các thành phần FAMD là các hướng quán tính cực đại của bảng đã mã hóa, và tỉ lệ quán tính giải thích được tính như EVR ở~\eqref{eq:p2-evr}. Khác biệt cốt lõi so với PCA trên one-hot: FAMD coi mỗi biến phân loại là một biến (cân bằng trọng số với biến số) thay vì chín cột nhị phân độc lập. Trong mã, cột tiền được qua \texttt{signed\_log} trước, và tọa độ của tập kiểm định được tính bằng thống kê tần suất của train (hàm \texttt{famd\_transform}).
+
+\subsection{t-SNE}\label{subsec:p2-tsne}
+% nguồn: src/reduce.py::plot_tsne (sklearn TSNE, perplexity=30, init="pca", pca_dims=30, max_points=5000)
+t-SNE~\cite{vandermaaten2008} nhúng dữ liệu vào 2 chiều sao cho các điểm gần nhau ở không gian gốc vẫn gần nhau, bằng cách cực tiểu hóa độ lệch KL giữa phân phối láng giềng ở hai không gian. Chúng em dùng nó \emph{chỉ để nhìn} (5\,000 điểm train, \texttt{perplexity}$=30$, khởi tạo bằng PCA; biểu diễn có hơn 30 chiều, tức 33 chiều, được PCA xuống 30 chiều trước khi chạy t-SNE): khoảng cách giữa các cụm và kích thước cụm trên hình không có ý nghĩa định lượng, và t-SNE không có phép \texttt{transform} cho dữ liệu mới nên không làm đầu vào cho mô hình.
+
+\subsection{Phân cụm: K-Means và GMM}\label{subsec:p2-cluster}
+% nguồn: src/cluster.py, notebooks/04_cluster.ipynb (md0, md4); configs/experiment.yaml clustering
+Phân cụm là học không giám sát, nên nhãn chỉ dùng \emph{sau} khi đã có cụm, để xem tỉ lệ vỡ nợ từng cụm. \textbf{K-Means}~\cite{hastie2009} cực tiểu hóa tổng bình phương khoảng cách tới tâm cụm (inertia); số cụm $k$ chọn theo độ \emph{silhouette} hoặc điểm khuỷu của inertia. \textbf{GMM} giả định $p(\mathbf{z})=\sum_{k}\pi_k\,\mathcal{N}(\mathbf{z};\boldsymbol{\mu}_k,\boldsymbol{\Sigma}_k)$, ước lượng bằng thuật toán EM~\cite{dempster1977}; $k$ thường chọn theo BIC~\cite{schwarz1978}. GMM hiệp phương sai đầy đủ dễ \emph{suy biến} khi một thành phần co về một không gian con (ví dụ do cột one-hot), nên \texttt{reg\_covar} được cộng vào đường chéo của mọi $\boldsymbol{\Sigma}_k$. Hai phân hoạch được so bằng chỉ số Rand điều chỉnh (ARI)~\cite{hubert1985} (1 khi trùng hoàn toàn, quanh 0 khi như ngẫu nhiên); liên hệ cụm--nhãn được kiểm bằng chi-bình phương và Cramér's $V$.
+
+\subsection{Xử lý mất cân bằng lớp}\label{subsec:p2-balancing}
+% nguồn: src/balancing.py (docstring, LABELS, make_smotenc); configs/experiment.yaml balancing; notebooks/03b_balancing.ipynb
+Kịch bản K2 so sánh ba phương án, chỉ tác động lên train:
+\begin{itemize}[nosep]
+  \item \textbf{B0}: không xử lý.
+  \item \textbf{B1}: \texttt{class\_weight="balanced"}, tức mẫu lớp $c$ có trọng số $w_c=n/(2n_c)$ trong hàm mất mát~\eqref{eq:p2-logloss}. Về nguyên tắc áp dụng được cho mô hình có tham số này (logistic, SVM; Naive Bayes Gauss không có); hiện mới chạy cho logistic.
+  \item \textbf{B2}: SMOTENC~\cite{chawla2002}, biến thể của SMOTE cho dữ liệu hỗn hợp. Với mỗi mẫu thiểu số $\mathbf{x}_i$, chọn ngẫu nhiên một trong các láng giềng thiểu số gần nhất $\mathbf{x}_{nn}$ và sinh mẫu tổng hợp $\mathbf{x}_{new}=\mathbf{x}_i+u(\mathbf{x}_{nn}-\mathbf{x}_i)$, $u\sim U(0,1)$ cho các cột số; với cột phân loại (\texttt{SEX}, \texttt{EDUCATION}, \texttt{MARRIAGE}) lấy mức xuất hiện nhiều nhất ở các láng giềng. Với \texttt{sampling\_strategy}$=1{,}0$, lớp vỡ nợ được nâng lên bằng lớp còn lại (1:1). Sampler đặt \emph{trước} bộ mã hóa trong \texttt{imblearn.pipeline.Pipeline} để còn nhận ra cột phân loại (sau one-hot và chuẩn hóa thì không còn nhận ra được), và chỉ chạy lúc \texttt{fit}, nên tập kiểm định không bao giờ bị lấy mẫu lại và trong CV nó chỉ chạy trên phần train của từng fold.
+\end{itemize}
+Chúng em không dùng undersampling (giảm mẫu lớp đa số). Cả ba phương án dùng cùng quy tắc chọn ngưỡng ở mục~\ref{subsec:p2-metric}, để so sánh F1 công bằng.
+
+\subsection{Thước đo đánh giá và quy tắc chọn ngưỡng}\label{subsec:p2-metric}
+% nguồn: src/metrics.py, src/evaluate.py (expected_calibration_error, 10 bin phân vị), src/models.py::choose_threshold, run_classification(thr_source="oof")
+Gọi $\hat p_i$ là điểm dự đoán của lớp vỡ nợ, $P_t$ và $R_t$ là precision và recall tại ngưỡng $t$ (nhãn dự đoán $\hat y_i=\mathbb{1}[\hat p_i\ge t]$).
+\begin{itemize}[nosep]
+  \item \textbf{ROC-AUC}: diện tích dưới đường (FPR, TPR); bằng xác suất một mẫu vỡ nợ ngẫu nhiên được chấm điểm cao hơn một mẫu không vỡ nợ ngẫu nhiên. Trên dữ liệu mất cân bằng nó có thể lạc quan hơn PR-AUC~\cite{davis2006,saito2015}.
+  \item \textbf{PR-AUC} (average precision): $\mathrm{AP}=\sum_k (R_k-R_{k-1})P_k$, tóm tắt đường precision--recall của lớp vỡ nợ. Đường cơ sở của bộ phân loại ngẫu nhiên bằng tỉ lệ dương ($\approx 0{,}221$), nên PR-AUC nhạy hơn ROC-AUC với lớp thiểu số~\cite{saito2015}. Đây là thước đo chính để dò siêu tham số (\texttt{cv\_scoring}$=$\texttt{average\_precision}).
+  \item \textbf{F1} của lớp vỡ nợ: $F_1=\dfrac{2P_tR_t}{P_t+R_t}$, phụ thuộc ngưỡng.
+  \item \textbf{Brier}: $\frac1N\sum_i(\hat p_i-y_i)^2$, sai số bình phương của xác suất; chỉ tính cho mô hình có xác suất. Mô hình hằng ``luôn đoán tỉ lệ vỡ nợ $p$'' có Brier $=p(1-p)$ ($\approx0{,}1723$ ở đây), nên \emph{Brier skill} $=1-\mathrm{Brier}/[p(1-p)]$ cho biết hơn mô hình hằng bao nhiêu.
+  \item \textbf{ECE} (expected calibration error): chia các mẫu thành $B=10$ bin phân vị của $\hat p$,
+  \begin{equation}\label{eq:p2-ece}
+    \mathrm{ECE}=\sum_{b=1}^{B}\frac{N_b}{N}\,\big|\,\bar y_b-\bar{p}_b\,\big|,
+  \end{equation}
+  với $\bar y_b$ là tỉ lệ vỡ nợ thực và $\bar p_b$ là xác suất dự đoán trung bình trong bin $b$~\cite{niculescu2005}. ECE nhỏ nghĩa là xác suất khớp tần suất thực.
+\end{itemize}
+\textbf{Ngưỡng.} Ngưỡng mặc định là $0{,}5$ cho đầu ra xác suất. Vì lớp vỡ nợ chỉ chiếm 22,1\%, ngưỡng này thường bỏ sót nhiều ca. Chúng em còn báo cáo F1 tại ngưỡng tối ưu, chọn theo quy tắc \emph{out-of-fold} (\texttt{thr\_source="oof"}): sau khi dò siêu tham số, lấy dự đoán out-of-fold của mô hình tốt nhất trên train (cùng CV 5-fold), rồi
+\begin{equation}\label{eq:p2-thr}
+  t^{*}=\arg\max_{t}\;F_1(t)\ \text{ trên dự đoán out-of-fold của train},
+\end{equation}
+tính từ \texttt{precision\_recall\_curve} (hàm \texttt{choose\_threshold}); ngưỡng $t^{*}$ sau đó áp nguyên cho tập kiểm định. Cách này không nhìn nhãn của tập kiểm định, khác với cách chọn ngưỡng ngay trên tập kiểm định vốn cho F1 lạc quan.
+
+\subsection{Hồi quy trên score: Ridge và K-NN}\label{subsec:p2-scorereg}
+% nguồn: src/score_reg.py (make_score_target, fit_regressors); configs/experiment.yaml score_regression; notebooks/05_score_reg.ipynb (md0)
+Để trả lời RQ2, \emph{score} quyết định của bộ phân loại (logit $z=\mathbf{w}^{\top}\mathbf{x}+b$ với logistic, $f(\mathbf{x})$ ở~\eqref{eq:p2-svmdec} với SVM) được coi là biến mục tiêu cố định và được hồi quy lại từ đặc trưng. Hai mô hình hồi quy được dùng. \textbf{Ridge}~\cite{hoerl1970} cực tiểu hóa $\|\mathbf{s}-\mathbf{X}\mathbf{w}\|_2^2+\alpha\|\mathbf{w}\|_2^2$ và là hàm \emph{tuyến tính} của đặc trưng, lưới $\alpha\in\{0{,}01;0{,}1;1;10;100\}$. \textbf{K-NN hồi quy} dự đoán bằng trung bình score của $k$ láng giềng gần nhất (khoảng cách Euclid trên đặc trưng đã chuẩn hóa), là mô hình \emph{cục bộ, phi tuyến}, lưới $k\in\{5,10,20,50\}$. Siêu tham số được chọn bằng CV 5-fold trên train, tối ưu $R^2$; chất lượng báo cáo bằng $R^2=1-\sum(s_i-\hat s_i)^2/\sum(s_i-\bar s)^2$, RMSE và MAE trên tập kiểm định. Đầu vào hồi quy là 33 chiều hoặc PCA 11 chiều (PCA nằm trong \texttt{Pipeline}, chỉ fit trên train).

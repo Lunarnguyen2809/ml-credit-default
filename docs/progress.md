@@ -39,7 +39,7 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | 14 | 3 | Logistic Regression | synaamin | đóng | #44 (đã merge) |
 | 15 | 3 | So sánh tăng cường dữ liệu B0/B1/B2 | synaamin | đóng (B0/B1/B2 xong; SVM chưa chạy K2) | #45 (đã merge) |
 | 16 | 3 | So sánh có và không có đặc trưng dẫn xuất | Quỳnh Anh | đóng | #42 (đã merge) |
-| 17 | 4 | Báo cáo giữa kỳ | Quỳnh Anh | mở | - |
+| 17 | 4 | Báo cáo giữa kỳ | Quỳnh Anh | mở | #53 (đã merge) |
 | 18 | 4 | Slide giữa kỳ | Quỳnh Anh | mở | - |
 | 19 | 4 | README và kiểm tra tái lập | Quỳnh Anh | mở | - |
 | 20 | 5 | SVM RBF | Quỳnh Anh | đóng | #49 (đã merge) |
