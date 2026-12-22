@@ -8,7 +8,7 @@ Chạy từ thư mục gốc: python -m scripts.ablation_preprocess
 
 Cùng phép chia 7:3 × 5 seed nên hiệu số theo seed chỉ do tiền xử lý. Siêu tham số cố định (NB var_smoothing=3,
 Logistic C=1 L2, SVM C=1 gamma=scale). Cho nhanh: SVM fit trên mẫu con phân tầng 5.000 dòng của train; Logistic dùng
-lbfgs thay saga (cùng nghiệm L2, nhưng saga chậm hơn khoảng 40 lần trên 52 chiều).
+lbfgs thay saga (cùng nghiệm L2, nhưng saga chậm hơn hàng chục lần trên 52 chiều).
 """
 import numpy as np
 import pandas as pd

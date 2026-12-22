@@ -67,7 +67,7 @@ src/
   balancing.py            K2 (#15): `ScaledSMOTENC` / `make_smotenc(seed)` (B2, 1:1; nội suy trên thang log + scale, hồ sơ và PAY là category, tính lại đặc trưng dẫn xuất cho mẫu tổng hợp, #58), `class_counts`, `augmentation_counts` (số mẫu trước/sau, cả từng fold), `run_balancing` (B0/B1/B2 → `results/results_balancing.csv`, scenario K2)
   evaluate.py             K1b (#22): registry `MODELS` (NB, Logistic; SVM thêm 1 dòng khi #49 merge), `fit_run` fit lại mô hình tốt nhất của K1 (kiểm tra tái lập PR-AUC với CSV), confusion matrix, ROC/PR, calibration + ECE/Brier, phân tích false negative (2 ngưỡng: mặc định, oof)
   metrics.py              hàm tính metric, ghi results (`log_result`) và gộp các file kết quả (`load_results`)
-  score_reg.py            mục 2.4(c) (xong, #23): `make_score_target`, `fit_regressors` (Ridge, K-NN), `run_score_regression` (→ `results/results_score_reg.csv`); score từ bộ phân loại học trên train với dữ liệu đầy đủ, chỉ đầu vào hồi quy đổi đầy đủ/11 chiều; SVM tạm dùng `SVC` trong file này, chuyển sang `models.build_svm_rbf` khi #20 merge
+  score_reg.py            mục 2.4(c) (xong, #23): `make_score_target`, `fit_regressors` (Ridge, K-NN), `run_score_regression` (→ `results/results_score_reg.csv`); score từ bộ phân loại học trên train với dữ liệu đầy đủ, chỉ đầu vào hồi quy đổi đầy đủ/17 chiều; SVM tạm dùng `SVC` trong file này, chuyển sang `models.build_svm_rbf` khi #20 merge
   two_stage.py            mô-đun mở rộng 2 tầng (tùy chọn)
 notebooks/                01_preprocess, 02_eda, 02_reduce, 02c_compare_reduce, 03_naive_bayes, 03_logistic, 03b_balancing, 03c_derived_features, 03d_pred_vs_actual, 04_cluster, 05_score_reg ... 06_two_stage, mỗi notebook gọi hàm trong src/
 results/
@@ -109,11 +109,11 @@ Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua 5 seed.
 - **K2. Tăng cường dữ liệu:** B0 không xử lý / B1 `class_weight` / B2 SMOTENC
   – tỉ lệ 7:3, 3 mô hình
 - **K3. Đặc trưng dẫn xuất:** có (52 chiều) / không (48 chiều) – tỉ lệ 7:3
-- **K4. Đối chứng FAMD** 11 chiều – tỉ lệ 7:3, 3 mô hình
+- **K4. Đối chứng FAMD** 17 chiều – tỉ lệ 7:3, 3 mô hình
 - **K5. Hồi quy trên score (2.4c):** 2 score (Logistic, SVM) × Ridge, K-NN
   × 2 dạng dữ liệu × 3 tỉ lệ
 - **K6. Phân cụm (2.3):** GMM (`reg_covar` 1e-2, `n_init` 5; chọn k ổn định giữa 5 seed: ARI trung bình >= 0,8,
-  BIC trung bình nhỏ nhất, bỏ k = 2) và K-Means (chọn k theo silhouette) trên 11 thành phần PCA của train,
+  BIC trung bình nhỏ nhất, bỏ k = 2) và K-Means (chọn k theo silhouette) trên 17 thành phần PCA của train,
   k = 2..10; nhãn chỉ dùng để đánh giá cụm sau khi phân cụm
 - **K7. Công bằng:** recall, FPR theo SEX và nhóm tuổi; có / không có SEX
 - **K8. (Mở rộng)** mô-đun 2 tầng M1, M2, M4, M4' – tỉ lệ 7:3
