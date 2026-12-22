@@ -53,11 +53,19 @@ Các thành phần có phương sai lớn không nhất thiết liên quan đế
 
 \subsection{FAMD cho dữ liệu hỗn hợp}\label{subsec:p2-famd}
 % nguồn: src/reduce.py::fit_famd (prince.FAMD, rescale_with_std=False mặc định, tổng quán tính 30)
-FAMD (Factor Analysis of Mixed Data)~\cite{pages2014} là PCA cho dữ liệu có cả biến số và biến phân loại, cài đặt trong thư viện \texttt{prince}~\cite{prince_lib}. Biến số được chuẩn hóa (trung bình 0, độ lệch chuẩn 1), nên mỗi biến số đóng góp quán tính $1$. Biến phân loại có $q$ mức được mã hóa one-hot kiểu MCA: cột chỉ thị của mức $\ell$ được chia cho $\sqrt{p_\ell}$ ($p_\ell$ là tần suất mức đó) và tâm hóa, nên mức hiếm không bị thổi phồng; một biến phân loại đóng góp quán tính $q-1$ cho cả biến chứ không phải $q$ cho $q$ cột one-hot. Tổng quán tính khi đó là
+FAMD (Factor Analysis of Mixed Data)~\cite{pages2014} là PCA cho dữ liệu có cả biến số và biến phân loại, cài đặt trong thư viện \texttt{prince}~\cite{prince_lib}. Biến số được chuẩn hóa (trung bình 0, độ lệch chuẩn 1), nên mỗi biến số đóng góp quán tính $1$. Biến phân loại có $q$ mức được mã hóa one-hot kiểu MCA: cột chỉ thị $x_{i\ell}\in\{0,1\}$ của mức $\ell$, với tần suất $p_\ell$ trên train, được biến đổi thành
+\begin{equation}\label{eq:p2-famd-ma-hoa}
+  z_{i\ell} \;=\; \frac{x_{i\ell}-p_\ell}{\sqrt{p_\ell}}, \qquad \operatorname{Var}(z_{\cdot\ell}) = \frac{p_\ell(1-p_\ell)}{p_\ell} = 1-p_\ell .
+\end{equation}
+Mỗi mức đóng góp quán tính $1-p_\ell$, nên mức càng \emph{hiếm} đóng góp càng nhiều; khi mức hiếm xuất hiện, $z_{i\ell}\approx 1/\sqrt{p_\ell}$ rất lớn (với $p_\ell\approx1{,}5\%$ là khoảng $8$). Đây là nhược điểm đã biết của MCA mà FAMD thừa hưởng. Cộng trên các mức, một biến phân loại đóng góp $\sum_\ell(1-p_\ell)=q-1$. Tổng quán tính khi đó là
 \begin{equation}\label{eq:p2-inertia}
   I_{\text{tot}} \;=\; p_{\text{số}} + \sum_{v\in\text{cat}}(q_v-1) \;=\; 24 + (9-3)=30,
 \end{equation}
-với 24 cột số (20 gốc và 4 dẫn xuất) và ba biến \texttt{SEX}, \texttt{EDUCATION}, \texttt{MARRIAGE} có tổng 9 mức. Các thành phần FAMD là các hướng quán tính cực đại của bảng đã mã hóa, và tỉ lệ quán tính giải thích được tính như EVR ở~\eqref{eq:p2-evr}. Khác biệt cốt lõi so với PCA trên one-hot: FAMD coi mỗi biến phân loại là một biến (cân bằng trọng số với biến số) thay vì chín cột nhị phân độc lập. Trong mã, cột tiền được qua \texttt{signed\_log} trước, và tọa độ của tập kiểm định được tính bằng thống kê tần suất của train (hàm \texttt{famd\_transform}).
+với 24 cột số (20 gốc và 4 dẫn xuất) và ba biến \texttt{SEX}, \texttt{EDUCATION}, \texttt{MARRIAGE} có tổng 9 mức. Các thành phần FAMD là các hướng quán tính cực đại của bảng đã mã hóa, và tỉ lệ quán tính giải thích được tính như EVR ở~\eqref{eq:p2-evr}. Xét trên toàn bảng, biến phân loại $q$ mức nặng $q-1$, không phải $1$ như biến số; sự cân bằng chỉ có trên \emph{từng trục}. Trị riêng của thành phần $F_k$ bằng
+\begin{equation}\label{eq:p2-famd-truc}
+  \lambda_k \;=\; \sum_{j\in\text{số}} r^2(x_j,F_k) \;+\; \sum_{v\in\text{cat}} \eta^2(v,F_k),
+\end{equation}
+trong đó $r^2$ là bình phương tương quan và $\eta^2$ là tỉ số tương quan (phương sai giữa các nhóm chia phương sai toàn bộ). Cả hai đều không vượt quá $1$, nên trên một trục không biến nào, dù số hay phân loại, đóng góp quá $1$. So với PCA trên one-hot \emph{đã chuẩn hóa}, nơi mọi cột đều có phương sai $1$ và ba biến phân loại nặng tổng cộng $9$, FAMD chỉ cho chúng $6$; phần giảm nằm ở các mức phổ biến, còn mức hiếm gần như không giảm. Trong mã, cột tiền được qua \texttt{signed\_log} trước, và tọa độ của tập kiểm định được tính bằng thống kê tần suất của train (hàm \texttt{famd\_transform}).
 
 \subsection{t-SNE}\label{subsec:p2-tsne}
 % nguồn: src/reduce.py::plot_tsne (sklearn TSNE, perplexity=30, init="pca", pca_dims=30, max_points=5000)
