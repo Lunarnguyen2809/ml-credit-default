@@ -11,6 +11,7 @@ from sklearn.decomposition import PCA
 from src.preprocess import add_derived_features, clean
 from src.reduce import (
     FAMD_COLS,
+    axis_links,
     block_strength,
     component_vs_label,
     default_rate_by_quantile,
@@ -178,6 +179,27 @@ def test_famd_muc_category_la_khong_loi(famd, va):
     v["EDUCATION"] = 9
     z = famd_transform(famd, v)
     assert np.isfinite(z.to_numpy()).all()
+
+
+def test_famd_quan_tinh_moi_muc_bang_1_tru_p(famd, tr):
+    """Mức hiếm đóng góp NHIỀU hơn: phương sai của (x - p) / sqrt(p) là 1 - p; mỗi biến q mức góp q - 1."""
+    oh = pd.get_dummies(famd_input(tr)[["SEX", "EDUCATION", "MARRIAGE"]], dtype=float)
+    p = oh.mean()
+    var = ((oh - p) / np.sqrt(p)).var(ddof=0)
+    np.testing.assert_allclose(var, 1 - p)
+    assert famd.total_inertia_ == pytest.approx(24 + var.sum()) == pytest.approx(24 + oh.shape[1] - 3)
+
+
+def test_axis_links_tong_bang_tri_rieng_va_trong_0_1(tr):
+    famd = fit_famd(tr, n_components=31)  # đủ thành phần: SVD ngẫu nhiên của prince với ít thành phần chỉ xấp xỉ
+    link = axis_links(famd_transform(famd, tr), tr)
+    assert list(link.index) == FAMD_COLS and link.to_numpy().min() >= 0 and link.to_numpy().max() <= 1 + 1e-9
+    np.testing.assert_allclose(link.sum().to_numpy()[:10], famd.eigenvalues_[:10], rtol=1e-6)
+
+
+def test_axis_links_eta2_bien_hai_muc_bang_r2(tr):
+    z = pd.DataFrame({"a": tr["AGE"] * 1.0 + 5 * tr["SEX"]})
+    assert axis_links(z, tr).loc["SEX", "a"] == pytest.approx(np.corrcoef(z["a"], tr["SEX"])[0, 1] ** 2)
 
 
 # ------------------------------------------------------------------ loadings / khối

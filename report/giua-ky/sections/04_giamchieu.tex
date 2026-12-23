@@ -54,7 +54,7 @@ Về liên hệ với nhãn: PC2 là thành phần liên quan nhãn rõ nhất, 
 
 \subsection{FAMD}\label{sec:p4-famd}
 
-FAMD (Factor Analysis of Mixed Data)~\cite{pages2014,prince_lib} dành cho dữ liệu hỗn hợp: biến số được chuẩn hóa như PCA, biến phân loại được mã hóa kiểu MCA, nên mỗi biến phân loại được xử lý như một biến thay vì nhiều cột one-hot độc lập. Ở đây có 24 cột số và 3 biến phân loại, tổng quán tính là 30 (24 từ biến số, 6 từ biến phân loại). Mười một TP (kí hiệu F1, F2, \dots) giữ 80,6\% quán tính; cần 11 TP cho 80\% và 16 TP cho 90\%; F1 chiếm 30,8\% (Hình~\ref{fig:p4-scree}b). % nguồn: reduce_compare.csv (0,8056; 11; 16), 02_reduce.ipynb (0,3083)
+FAMD (Factor Analysis of Mixed Data)~\cite{pages2014,prince_lib} dành cho dữ liệu hỗn hợp: biến số được chuẩn hóa như PCA, biến phân loại được mã hóa kiểu MCA theo~\eqref{eq:p2-famd-ma-hoa}, mỗi mức có quán tính $1-p_\ell$ thay vì $1$ như cột one-hot đã chuẩn hóa. Ở đây có 24 cột số và 3 biến phân loại, tổng quán tính là 30 (24 từ biến số, 6 từ biến phân loại). Mười một TP (kí hiệu F1, F2, \dots) giữ 80,6\% quán tính; cần 11 TP cho 80\% và 16 TP cho 90\%; F1 chiếm 30,8\% (Hình~\ref{fig:p4-scree}b). % nguồn: reduce_compare.csv (0,8056; 11; 16), 02_reduce.ipynb (0,3083)
 
 Ý nghĩa của các trục gần với PCA ở hai trục đầu: F1 $\approx$ PC1 (quy mô dư nợ); F2 $\approx$ PC2 (trạng thái trả nợ, \texttt{N\_LATE} có loading 0,76). F2 cũng có AUC 0,737, và tỉ lệ vỡ nợ theo phân vị F2 đi từ 8,1\% đến 58,7\%. Khác biệt xuất hiện ở F3, đây là trục xu hướng trễ (\texttt{LATE\_TREND}, loading $-0{,}77$) và các biến dẫn xuất đóng góp 52\%, trong khi PC3 của PCA thuần là hồ sơ (99,4\%) (Hình~\ref{fig:p4-famdload}). % nguồn: 02_reduce.ipynb (0,760; 0,737; 0,081; 0,587; -0,773), reduce_compare.csv (0,5188)
 
@@ -65,7 +65,8 @@ FAMD (Factor Analysis of Mixed Data)~\cite{pages2014,prince_lib} dành cho dữ 
   \label{fig:p4-famdload}
 \end{figure}
 
-Ở FAMD không còn thành phần riêng cho MARRIAGE như PC3 của PCA. Chúng em cho rằng có thể do FAMD coi SEX/EDUCATION/MARRIAGE là 3 biến (quán tính 6) thay vì 9 cột one-hot như PCA, nhưng điều này chưa được kiểm chứng riêng. Tỉ lệ vỡ nợ theo phân vị của F2 tăng từ 8,1\% lên 58,7\%, giống PC2 của PCA.
+Trục hồ sơ của PCA không mất đi ở FAMD mà lùi một bậc: F4 (5,3\% quán tính) có $\eta^2=0{,}62$ với \texttt{MARRIAGE} và $r^2=0{,}68$ với \texttt{AGE}, và tương quan 0,90 (về độ lớn) với PC3. Thứ hạng thay đổi do cách mã hóa: chuẩn hóa one-hot cho mỗi cột phương sai 1 nên \texttt{MARRIAGE} nặng 3, còn FAMD cho nó $q-1=2$, trong đó hai mức phổ biến chỉ còn 0,54 và 0,47. Kiểm chứng thêm: nếu PCA giữ one-hot ở dạng 0/1, trục này không biến mất mà lùi xuống TP5 (4,5\% phương sai; $r^2=0{,}63$ với \texttt{AGE}, $\eta^2=0{,}30$ với \texttt{MARRIAGE}), trong khi PC3 của bản chuẩn hóa có $\eta^2=0{,}87$. Vậy việc PC3 gần như chỉ mô tả hồ sơ chủ yếu là hệ quả của việc chuẩn hóa cột one-hot, không phải cấu trúc nổi bật của dữ liệu. % nguồn: python -m scripts.check_famd_axes --cu
+Tỉ lệ vỡ nợ theo phân vị của F2 tăng từ 8,1\% lên 58,7\%, giống PC2 của PCA.
 
 \subsection{So sánh PCA và FAMD}\label{sec:p4-sosanh}
 

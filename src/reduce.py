@@ -128,9 +128,11 @@ def fit_famd(df_train: pd.DataFrame, n_components: int = 31, seed: int = 0) -> p
 
     `df_train` là dữ liệu sau `add_derived_features` (cột lạ như nhãn bị bỏ, xem `famd_input`).
     Lựa chọn để so sánh công bằng với PCA: cột tiền qua `signed_log` như đầu vào PCA, cột số được prince
-    tự chuẩn hóa (trung bình 0, độ lệch chuẩn 1), category mã hóa kiểu MCA (one-hot nội bộ, trọng số theo
-    tần suất) nên mức hiếm không bị thổi phồng. Mặc định `rescale_with_std=False` của prince (FAMD chuẩn):
-    tổng quán tính = 24 + (10 - 3) = 31. Từ #57, LATE_TREND tính trên số tháng trễ nên không còn là tổ hợp tuyến tính
+    tự chuẩn hóa (trung bình 0, độ lệch chuẩn 1), category mã hóa kiểu MCA: chỉ thị x của mức có tần suất p
+    thành (x - p) / sqrt(p) (mặc định `rescale_with_std=False` của prince, FAMD chuẩn). Mỗi mức đóng góp quán
+    tính 1 - p, nên mức càng HIẾM đóng góp càng nhiều (nhược điểm của MCA, không phải ưu điểm); một biến q mức
+    đóng góp q - 1. Sự cân bằng giữa biến số và biến phân loại chỉ có trên từng trục, xem `axis_links`.
+    Tổng quán tính = 24 + (10 - 3) = 31. Từ #57, LATE_TREND tính trên số tháng trễ nên không còn là tổ hợp tuyến tính
     của PAY_1..6: cần đủ 31 thành phần để tổng tỉ lệ giải thích = 1. PAY vẫn là biến số ở đây (chờ #60).
     `random_state=seed` cố định; fit chạy dưới 1 giây trên ~21 nghìn dòng.
 
@@ -165,6 +167,25 @@ def famd_transform(model: prince.FAMD, df: pd.DataFrame) -> pd.DataFrame:
     if hasattr(model, "scaler_"):
         Z = model.scaler_.transform(Z)
     return pd.DataFrame((Z * model.column_weight_) @ model.svd_.V.T, index=X.index).rename_axis(columns="component")
+
+
+def axis_links(coords: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
+    """Mức liên hệ của từng BIẾN GỐC với từng thành phần (biến x thành phần), mọi giá trị trong [0, 1].
+
+    Biến số: r^2 (bình phương tương quan). Biến phân loại: eta^2 = phương sai giữa các nhóm / phương sai toàn bộ
+    của tọa độ. Hai đại lượng cùng thang nên so trực tiếp được, khác với loadings của FAMD. Với tọa độ FAMD
+    trên train, tổng mỗi cột bằng trị riêng của thành phần đó, là tiêu chí FAMD tối đa hóa (prince dùng SVD ngẫu nhiên nên khi
+    `n_components` nhỏ có thể lệch nhẹ).
+    `coords` cùng index với `df` (dữ liệu sau `add_derived_features`).
+    """
+    X = famd_input(df.loc[coords.index])
+    rows = {}
+    for v in FAMD_COLS:
+        if v in PROFILE_CAT:
+            rows[v] = [z.groupby(X[v]).transform("mean").var(ddof=0) / z.var(ddof=0) for _, z in coords.items()]
+        else:
+            rows[v] = [np.corrcoef(X[v], z)[0, 1] ** 2 for _, z in coords.items()]
+    return pd.DataFrame.from_dict(rows, orient="index", columns=coords.columns)
 
 
 # ---------------------------------------------------------------- loadings
