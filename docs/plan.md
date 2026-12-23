@@ -13,6 +13,7 @@
 >   - (g) Làm sạch đổi theo nhận xét của thầy (#56): giữ dòng trùng, EDUCATION {0,5,6} thành nhóm "không rõ" riêng, nên 34 chiều thay vì 33; bảng 2.2 và mục 4.1 bên dưới là bản cũ.
 >   - (h) Tiền xử lý đổi theo nhận xét của thầy (#57): chỉ scale cột liên tục, PAY_k tách thành 3 cờ trạng thái và số tháng trễ, LATE_TREND tính trên số tháng trễ; 52 chiều (48 nếu bỏ đặc trưng dẫn xuất), giảm về 1/3 là 17 thay vì 11; mục 2.5 và 4.1 bên dưới là bản cũ.
 >   - (i) SMOTENC (B2) sửa ở #58: nội suy trên thang log + scale, hồ sơ và PAY là category, đặc trưng dẫn xuất tính lại cho mẫu tổng hợp.
+>   - (j) Naïve Bayes là `MixedNB` (#59): cột liên tục dùng phân phối Gauss, cột rời rạc (hồ sơ, PAY, N_LATE) giữ mã gốc và dùng phân phối rời rạc.
 > - Hai sơ đồ (mục 3 và mục 5) bị mất khi xuất Google Doc; đã vẽ lại bằng mermaid từ hình gốc.
 
 ## 1. Tóm tắt đề tài
@@ -26,7 +27,7 @@ Nhóm làm bài toán **phân loại nhị phân** (nhóm 2 của đề): dự �
 | **Dữ liệu** | UCI Default of Credit Card Clients, khách hàng tại Đài Loan, 04/2005 – 09/2005 |
 | **Đầu vào** | 23 thuộc tính: hạn mức, nhân khẩu học, 6 tháng trạng thái thanh toán, 6 tháng sao kê, 6 tháng số tiền đã trả |
 | **Đầu ra** | default.payment.next.month (0 = không vỡ nợ, 1 = vỡ nợ) |
-| **Mô hình chính** | Gaussian Naïve Bayes (nhóm 1), Logistic Regression (nhóm 2), SVM RBF (nhóm 3) |
+| **Mô hình chính** | Naïve Bayes hỗn hợp (Gauss + rời rạc) (nhóm 1), Logistic Regression (nhóm 2), SVM RBF (nhóm 3) |
 | **Giảm chiều** | PCA và FAMD |
 | **Phân cụm** | GMM (EM) và K-Means |
 
@@ -187,7 +188,7 @@ Kết quả GMM của mục này được dùng lại làm tầng 1 trong mô-đ
 
 | Mô hình | Nhóm trong đề | Loại | Siêu tham số dò | Hiệu chỉnh chống overfit |
 | :-: | :-: | :-: | :-: | :-: |
-| Gaussian Naïve Bayes | Nhóm 1 | Sinh, tuyến tính trong log-odds | var_smoothing | var_smoothing lớn hơn |
+| Naïve Bayes hỗn hợp (Gauss + rời rạc, #59) | Nhóm 1 | Sinh | var_smoothing, alpha | var_smoothing, alpha lớn hơn |
 | Logistic Regression | Nhóm 2 | Phân biệt, tuyến tính | C, penalty ∈ {L1, L2} | L2 / L1 qua C |
 | SVM RBF | Nhóm 3 | Phân biệt, phi tuyến | C, gamma | Giảm C, giảm gamma |
 
@@ -199,7 +200,7 @@ Ma trận thí nghiệm: 3 mô hình × 3 tỉ lệ chia × 2 dạng dữ liệu
 - **Mất cân bằng lớp:** thử class_weight='balanced' cho Logistic và SVM; chọn ngưỡng quyết định trên tập validation theo F1.
 - Dữ liệu giảm chiều dùng cho phân loại và 2.4(c): PCA 11 thành phần, vì PCA fit/transform trực tiếp trong Pipeline sklearn. FAMD dùng cho phần so sánh ở mục 4.2 và chạy thêm một lượt phân loại đối chứng ở tỉ lệ 7:3.
 - Logistic (#14, `build_logistic`): solver `saga` (hỗ trợ cả L1 và L2), `max_iter=5000`; kiểm tra hội tụ bằng `n_iter_` và bắt `ConvergenceWarning`. Ngưỡng F1 tối ưu dùng `thr_source="oof"` (chọn trên dự đoán out-of-fold của train). Kết quả: `results/results_logistic.csv`, `notebooks/03_logistic.ipynb`.
-- Naïve Bayes và regularization: GaussianNB không có tham số phạt như Logistic hay SVM; var_smoothing chỉ cộng thêm một lượng nhỏ vào phương sai để tránh chia cho số quá nhỏ, nên tác dụng chống overfit rất hạn chế. Báo cáo cần nêu rõ điều này. Với 30.000 mẫu và ít tham số, NB ít có nguy cơ overfit; vấn đề thường gặp của NB là underfit do giả định độc lập.
+- Naïve Bayes và regularization: Naïve Bayes không có tham số phạt như Logistic hay SVM; var_smoothing chỉ cộng thêm một lượng nhỏ vào phương sai để tránh chia cho số quá nhỏ, nên tác dụng chống overfit rất hạn chế. Báo cáo cần nêu rõ điều này. Với 30.000 mẫu và ít tham số, NB ít có nguy cơ overfit; vấn đề thường gặp của NB là underfit do giả định độc lập.
 
 **2.4(b) – dự đoán so với thực tế:**
 
@@ -348,7 +349,7 @@ Mỗi thành viên sở hữu trọn một họ mô hình từ đầu đến cu�
 
 | Thành viên | GitHub | Mô hình sở hữu | Issue |
 | :-: | :-: | :-: | :-: |
-| TV1 | Lunarnguyen2809 | Gaussian Naïve Bayes | #3 đọc dữ liệu, #4 làm sạch, #8 EDA, #10 PCA, #11 FAMD, #13 Naive Bayes, #21 phân cụm, #22 mục 2.4(b) |
+| TV1 | Lunarnguyen2809 | Naïve Bayes hỗn hợp (Gauss + rời rạc) | #3 đọc dữ liệu, #4 làm sạch, #8 EDA, #10 PCA, #11 FAMD, #13 Naive Bayes, #21 phân cụm, #22 mục 2.4(b) |
 | TV2 | synaamin | Logistic Regression | #5 đặc trưng dẫn xuất, #6 chia dữ liệu, #9 metric và results_<model>.csv, #12 so sánh PCA–FAMD và t-SNE, #14 Logistic, #15 B0/B1/B2, #23 hồi quy trên score |
 | TV3 | QuynhRua | SVM RBF | #7 pipeline mã hóa/log/scale, #16 có/không đặc trưng dẫn xuất, #20 SVM, #24 phân loại đối chứng FAMD, #25 đánh giá công bằng, chủ trì tài liệu giữa kỳ #17 báo cáo, #18 slide, #19 README và kiểm tra tái lập |
 | Cả nhóm | — | — | #2, #28–#30: tài liệu; ai làm phần nào viết mục đó trong báo cáo (kể cả báo cáo giữa kỳ #17) |

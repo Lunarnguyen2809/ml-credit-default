@@ -11,16 +11,17 @@ thay saga cho nhanh, cùng nghiệm).
 import pandas as pd
 from imblearn.over_sampling import SMOTENC
 from joblib import Parallel, delayed
+from sklearn.naive_bayes import GaussianNB
 
 from src.balancing import make_smotenc
 from src.config import RESULTS_DIR, load_config
 from src.data import DERIVED_COLS, PROFILE_CAT, load_raw
 from src.metrics import classification_metrics
-from src.models import build_logistic, build_naive_bayes, build_pipeline
+from src.models import build_logistic, build_pipeline
 from src.preprocess import add_derived_features, clean, make_splits
 
 MODELS = {
-    "naive_bayes": lambda: build_naive_bayes({"var_smoothing": 3.0}),
+    "naive_bayes": lambda: GaussianNB(var_smoothing=3.0),
     "logistic": lambda: build_logistic({"C": 1.0, "penalty": "l2", "solver": "lbfgs"}),
 }
 SAMPLERS = {

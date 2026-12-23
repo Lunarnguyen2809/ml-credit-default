@@ -1,7 +1,7 @@
 """So sánh tăng cường dữ liệu B0/B1/B2 (K2, issue #15), chỉ trên train.
 
 - B0_none: không xử lý.
-- B1_class_weight: `class_weight="balanced"` (chỉ mô hình có tham số này: Logistic, SVM; GaussianNB thì không).
+- B1_class_weight: `class_weight="balanced"` (chỉ mô hình có tham số này: Logistic, SVM; Naive Bayes thì không).
 - B2_smotenc: `ScaledSMOTENC` sinh mẫu tổng hợp lớp vỡ nợ, cân bằng 1:1, đặt TRƯỚC bộ mã hóa trong `imblearn.pipeline.Pipeline`
   (`sampler_stage="raw"`). Sampler nhận và trả dữ liệu thô, nhưng bên trong tìm láng giềng trên cột tiền/AGE đã log + scale
   và giữ SEX/EDUCATION/MARRIAGE/PAY_1..6 là category, rồi tính lại đặc trưng dẫn xuất cho mẫu tổng hợp (#58). Không đặt

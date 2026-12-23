@@ -216,3 +216,28 @@ def build_preprocessor(use_derived: bool = True) -> Pipeline:
     # tên cột gốc, không tiền tố "cat__"; không trùng giữa các khối
     column_transformer = ColumnTransformer(transformers, verbose_feature_names_out=False)
     return Pipeline([("columns", column_transformer), ("scaler", ContinuousScaler())])
+
+
+# Cột rời rạc và mọi mức có thể gặp sau clean() (#59); Naive Bayes hỗn hợp dùng phân phối rời rạc cho các cột này.
+# PAY: -2..8 là khoảng có thật trong dữ liệu (mô tả gốc cho tới 9 nhưng không dòng nào có; gặp 9 thì MixedNB.fit báo lỗi
+# rõ ràng, khi đó thêm mức vào đây). N_LATE là số đếm 0..6.
+DISCRETE_LEVELS = {"SEX": (1, 2), "EDUCATION": (1, 2, 3, 4, 5), "MARRIAGE": (1, 2, 3),
+                   **{c: tuple(range(-2, 9)) for c in PAY_STATUS}, "N_LATE": tuple(range(7))}
+
+
+def build_nb_preprocessor(use_derived: bool = True) -> Pipeline:
+    """Tiền xử lý riêng cho `models.MixedNB` (#59); fit CHỈ trên train. Trả về DataFrame có tên cột.
+
+    Khác `build_preprocessor`: cột rời rạc (`DISCRETE_LEVELS`) giữ MÃ GỐC, mỗi biến một cột, không one-hot. Naive Bayes
+    nhân xác suất từng cột, nên tách một biến thành nhiều cột 0/1 phụ thuộc nhau là đếm cùng một thông tin nhiều lần.
+    Cột liên tục như cũ: tiền qua signed_log, rồi tiền, AGE và UTIL_RATIO, PAY_RATIO, LATE_TREND được chuẩn hóa.
+    Đầu ra 27 cột: 10 rời rạc + 17 liên tục (`use_derived=False`: 23 cột = 9 + 14).
+    """
+    derived = DERIVED_COLS if use_derived else []
+    column_transformer = ColumnTransformer([
+        ("discrete", "passthrough", PROFILE_CAT + PAY_STATUS + [c for c in derived if c in DISCRETE_LEVELS]),
+        ("log", Pipeline([("log", FunctionTransformer(signed_log, feature_names_out="one-to-one")),
+                          ("scale", StandardScaler())]), MONEY_COLS),
+        ("cont", StandardScaler(), ["AGE"] + [c for c in derived if c not in DISCRETE_LEVELS]),
+    ], verbose_feature_names_out=False)
+    return Pipeline([("columns", column_transformer.set_output(transform="pandas"))])

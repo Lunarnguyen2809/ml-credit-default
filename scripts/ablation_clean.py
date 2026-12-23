@@ -7,15 +7,16 @@ validation; ở phương án giữ trùng, vài dòng validation vẫn có bản
 C=1 L2, thuộc vùng tối ưu của K1) để không lẫn nhiễu do dò lưới.
 """
 import pandas as pd
+from sklearn.naive_bayes import GaussianNB
 
 from src.config import RESULTS_DIR, load_config
 from src.data import load_raw
 from src.metrics import classification_metrics
-from src.models import build_logistic, build_naive_bayes, build_pipeline
+from src.models import build_logistic, build_pipeline
 from src.preprocess import EDU_UNKNOWN, add_derived_features, clean, make_splits
 
 MODELS = {
-    "naive_bayes": lambda: build_naive_bayes({"var_smoothing": 3.0}),
+    "naive_bayes": lambda: GaussianNB(var_smoothing=3.0),
     "logistic": lambda: build_logistic({"C": 1.0, "penalty": "l2"}),
 }
 

@@ -15,32 +15,103 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.special import logsumexp
 from imblearn.pipeline import Pipeline
 from sklearn.decomposition import PCA
-from sklearn.base import clone
+from sklearn.base import BaseEstimator, ClassifierMixin, clone
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import precision_recall_curve
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_predict, train_test_split
-from sklearn.naive_bayes import GaussianNB
+from sklearn.naive_bayes import CategoricalNB, GaussianNB
 from sklearn.svm import SVC
 
 from src.config import RESULTS_DIR
 from src.data import TARGET
 from src.metrics import classification_metrics, log_result
-from src.preprocess import build_preprocessor
+from src.preprocess import DISCRETE_LEVELS, build_nb_preprocessor, build_preprocessor
 
 MODEL_STEP = "model"  # tên bước cuối của Pipeline; khóa lưới có dạng "model__<tham số>"
 
 
-def build_naive_bayes(params=None):
-    """Gaussian Naive Bayes (#13, Nhóm 1, mô hình sinh); `params` (vd {"var_smoothing": 1e-5}) truyền thẳng vào GaussianNB.
+class MixedNB(ClassifierMixin, BaseEstimator):
+    """Naive Bayes hỗn hợp (#59): phân phối Gauss cho cột liên tục, phân phối rời rạc cho cột rời rạc.
 
-    var_smoothing: phần của phương sai lớn nhất trong mọi đặc trưng được cộng vào phương sai của
+    log P(c | x) ∝ log P(c) + Σ_liên tục log N(x_j; μ_cj, σ²_cj) + Σ_rời rạc log P(x_j = v | c). Cộng joint log-likelihood
+    của GaussianNB và CategoricalNB, tiên nghiệm P(c) chỉ tính MỘT lần (lấy từ GaussianNB nếu có cột liên tục).
+
+    - Cột rời rạc: cột có tên nằm trong `levels` ({tên cột: các mức}, mặc định `DISCRETE_LEVELS`), giữ mã gốc. Mức lạ lúc dự
+      đoán (không có trong `levels`) bị bỏ qua: không đóng góp vào log-likelihood; lúc fit thì báo ValueError.
+    - X là ndarray (vd sau PCA) hoặc không có cột nào trong `levels`: trùng GaussianNB, `alpha` khi đó không có tác dụng.
+    - `var_smoothing`: như GaussianNB, chỉ cho cột liên tục. `alpha`: làm trơn Laplace, chỉ cho cột rời rạc.
+    """
+
+    def __init__(self, var_smoothing=1e-9, alpha=1.0, levels=None):
+        self.var_smoothing = var_smoothing
+        self.alpha = alpha
+        self.levels = levels
+
+    def _split(self, X):
+        """(ma trận liên tục, ma trận mã 0..K-1 của cột rời rạc; -1 = mức lạ)."""
+        if not self.discrete_:
+            return X, None
+        codes = np.column_stack([pd.Index(self._levels()[c]).get_indexer(X[c]) for c in self.discrete_])
+        return X[self.continuous_], codes
+
+    def _levels(self):
+        return DISCRETE_LEVELS if self.levels is None else self.levels
+
+    def fit(self, X, y, sample_weight=None):
+        names = list(X.columns) if isinstance(X, pd.DataFrame) else []
+        self.discrete_ = [c for c in names if c in self._levels()]
+        self.continuous_ = [c for c in names if c not in self._levels()]
+        cont, codes = self._split(X)
+        self.gauss_ = self.cat_ = None
+        if cont.shape[1]:
+            self.gauss_ = GaussianNB(var_smoothing=self.var_smoothing).fit(cont, y, sample_weight=sample_weight)
+        if codes is not None:
+            if (codes < 0).any():
+                bad = [c for c, k in zip(self.discrete_, codes.T) if (k < 0).any()]
+                raise ValueError(f"cột {bad} có mức không khai báo trong `levels`")
+            self.cat_ = CategoricalNB(alpha=self.alpha, min_categories=[len(self._levels()[c]) for c in self.discrete_])
+            self.cat_.fit(codes, y, sample_weight=sample_weight)
+        self.classes_ = (self.gauss_ or self.cat_).classes_
+        self.n_features_in_ = X.shape[1]
+        return self
+
+    def predict_joint_log_proba(self, X):
+        cont, codes = self._split(X)
+        out = self.gauss_.predict_joint_log_proba(cont) if self.gauss_ is not None else \
+            np.tile(self.cat_.class_log_prior_, (len(X), 1))
+        if codes is not None:
+            for log_p, k in zip(self.cat_.feature_log_prob_, codes.T):  # log_p: (số lớp, số mức)
+                out = out + np.where(k[:, None] >= 0, log_p[:, k].T, 0.0)
+        return out
+
+    def predict_proba(self, X):
+        jll = self.predict_joint_log_proba(X)
+        return np.exp(jll - logsumexp(jll, axis=1, keepdims=True))
+
+    def predict(self, X):
+        return self.classes_[self.predict_joint_log_proba(X).argmax(axis=1)]
+
+
+def _uses_mixed_nb(estimator):
+    """MixedNB, kể cả khi được bọc (vd CalibratedClassifierCV(estimator=MixedNB()))."""
+    return isinstance(estimator, MixedNB) or isinstance(getattr(estimator, "estimator", None), MixedNB)
+
+
+def build_naive_bayes(params=None):
+    """Naive Bayes (#13, Nhóm 1, mô hình sinh), từ #59 là `MixedNB`; `params` (vd {"var_smoothing": 1e-5, "alpha": 1}).
+
+    `build_pipeline` tự dùng `build_nb_preprocessor` cho dạng "full" (cột rời rạc giữ mã gốc); dạng PCA mọi thành phần đều
+    liên tục nên mô hình là GaussianNB thuần.
+
+    var_smoothing: phần của phương sai lớn nhất trong các cột liên tục được cộng vào phương sai của
     từng (lớp, đặc trưng) để ổn định số học. Giá trị nhỏ chỉ là hiệu chỉnh số; giá trị lớn (cỡ 1–3 với dữ liệu
     đã scale) làm phương sai hai lớp gần nhau và xác suất bớt cực đoan, nên là thứ gần nhất NB có với
     regularization (gián tiếp, không phạt tham số). Lưới ở config (đến 10) đã mở rộng vì tối ưu nằm quanh 1–3.
     """
-    return GaussianNB(**(params or {}))
+    return MixedNB(**(params or {}))
 
 
 class _LogisticPenalty(LogisticRegression):
@@ -202,6 +273,7 @@ def _filter_sampler_cols(smp, drop_cols):
 def build_pipeline(estimator, data_form, cfg, seed=0, sampler=None, drop_cols=(), sampler_stage="raw"):
     """Pipeline mới cho 1 lượt chạy: [sampler] -> build_preprocessor -> [PCA] -> ("model", estimator).
 
+    Riêng `MixedNB` ở dạng "full" (#59): preprocessor là `build_nb_preprocessor` (27 cột, cột rời rạc giữ mã gốc).
     data_form: "full" (52 chiều, 48 nếu cfg['use_derived']=False) hoặc "pca11" (tên cũ, giữ để khớp CSV và notebook;
     số thành phần thật là cfg['n_components_reduced'], từ #57 là 17: PCA(cfg['n_components_reduced'],
     random_state=seed) trong pipeline, nên chỉ fit trên train / trên phần train của từng fold).
@@ -213,6 +285,7 @@ def build_pipeline(estimator, data_form, cfg, seed=0, sampler=None, drop_cols=()
     SMOTENC dùng `categorical_features` là tên cột). "processed" = SAU preprocessor (sau bước "scaler",
     trước PCA/model), sampler thấy ma trận đã mã hóa + chuẩn hóa. KHÔNG dùng cho SMOTENC của B2: one-hot và cờ PAY sẽ bị
     nội suy thành giá trị không tồn tại (#58); `balancing.ScaledSMOTENC` tự scale bên trong và chạy ở "raw".
+    Với `MixedNB` dạng "full" không có bước "scaler" riêng và cột rời rạc còn mã gốc: chỉ dùng "raw" cho sampler có nội suy.
     Ở "processed" SMOTE/RandomOverSampler dùng được ngay; SMOTENC cần người dùng tự đưa chỉ số cột (đã
     mã hóa) vào `categorical_features` (không có tên cột, và one-hot làm số cột đổi); không tự suy ra.
     drop_cols: cột bỏ khỏi bộ mã hóa (vd ("SEX",)); `run_classification` đồng thời bỏ cột khỏi X.
@@ -221,7 +294,8 @@ def build_pipeline(estimator, data_form, cfg, seed=0, sampler=None, drop_cols=()
     """
     if sampler_stage not in ("raw", "processed"):
         raise ValueError(f"sampler_stage không hợp lệ: {sampler_stage!r} (chọn 'raw' hoặc 'processed')")
-    prep = build_preprocessor(use_derived=cfg["use_derived"])
+    make_prep = build_nb_preprocessor if data_form == "full" and _uses_mixed_nb(estimator) else build_preprocessor
+    prep = make_prep(use_derived=cfg["use_derived"])
     if drop_cols:
         prep = _drop_from_preprocessor(prep, drop_cols)
     steps = list(prep.steps)
