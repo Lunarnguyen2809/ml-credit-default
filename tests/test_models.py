@@ -126,11 +126,11 @@ def test_score_function_kind_sai():
 
 # ---------- build_pipeline ----------
 
-def test_build_pipeline_full_33_chieu(df):
+def test_build_pipeline_full_51_chieu(df):
     X = df.drop(columns=TARGET)
     pipe = build_pipeline(GaussianNB(), "full", CFG)
     Z = pipe[:-1].fit_transform(X, df[TARGET])
-    assert Z.shape == (len(df), 33)
+    assert Z.shape == (len(df), 51)  # 52 trừ EDUCATION_5 (dữ liệu giả chỉ có mức 1..4)
     assert list(pipe.named_steps) == ["columns", "scaler", "model"]
 
 
@@ -154,12 +154,12 @@ def test_build_pipeline_sampler_factory_chen_dau_tien():
     assert pipe.named_steps["sampler"].random_state == 3
 
 
-def test_build_pipeline_drop_sex_con_31_chieu(df):
+def test_build_pipeline_drop_sex_con_49_chieu(df):
     X = df.drop(columns=TARGET)
     pipe = build_pipeline(GaussianNB(), "full", CFG, drop_cols=("SEX",))
     pipe[:-1].fit(X, df[TARGET])
     names = list(pipe.named_steps["columns"].get_feature_names_out())
-    assert len(names) == 31
+    assert len(names) == 49
     assert not any(n.startswith("SEX") for n in names)
 
 

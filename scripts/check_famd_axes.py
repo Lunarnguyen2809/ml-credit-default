@@ -1,9 +1,10 @@
 """Kiểm chứng trục MARRIAGE-AGE khi đổi cách mã hóa cột phân loại (#60). Chỉ in bảng, không ghi file.
 
     python -m scripts.check_famd_axes         # dữ liệu hiện tại
-    python -m scripts.check_famd_axes --cu    # cách làm sạch của báo cáo giữa kỳ (29.965 dòng, 33 chiều)
+    python -m scripts.check_famd_axes --cu    # dữ liệu của báo cáo giữa kỳ: 29.965 dòng, 33 chiều, PAY dạng số
 
-So ba cách trên train 7:3 seed 0: PCA với one-hot chuẩn hóa, PCA giữ one-hot 0/1 (chỉ trừ trung bình), và FAMD.
+So ba cách trên train 7:3 seed 0: PCA với one-hot chuẩn hóa, PCA giữ mọi cột 0/1 (chỉ trừ
+trung bình; đúng bằng `build_preprocessor` hiện tại nếu không có --cu), và FAMD.
 """
 import sys
 
@@ -12,7 +13,7 @@ import pandas as pd
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 
-from src.data import PROFILE_CAT, load_raw
+from src.data import PAY_STATUS, PROFILE_CAT, load_raw
 from src.preprocess import EDU_UNKNOWN, add_derived_features, build_preprocessor, clean, make_splits
 from src.reduce import axis_links, famd_transform, fit_famd
 
@@ -25,13 +26,19 @@ def main():
     if old:
         df["EDUCATION"] = df["EDUCATION"].replace(EDU_UNKNOWN, 4)
     df = add_derived_features(df)
+    if old:  # trước #57: LATE_TREND là hệ số góc trên PAY thô
+        t = np.arange(6) - 2.5
+        df["LATE_TREND"] = df[PAY_STATUS].to_numpy(float)[:, ::-1] @ t / (t**2).sum()
     tr = df.loc[make_splits(df["default"], [0], {"7:3": 0.3})[("7:3", 0)][0]]
 
     enc = build_preprocessor().set_output(transform="pandas").named_steps["columns"].fit_transform(tr)
+    if old:  # trước #57: PAY là 6 cột số, không tách thành cờ trạng thái + số tháng trễ
+        enc = pd.concat([enc.loc[:, ~enc.columns.str.match(r"PAY_\d_")], tr[PAY_STATUS]], axis=1)
     onehot = [c for c in enc if c.rsplit("_", 1)[0] in PROFILE_CAT]
     scaled = pd.DataFrame(StandardScaler().fit_transform(enc), index=enc.index, columns=enc.columns)
     raw01 = scaled.copy()
-    raw01[onehot] = enc[onehot] - enc[onehot].mean()
+    binary = enc.columns[enc.isin([0, 1]).all()]
+    raw01[binary] = enc[binary] - enc[binary].mean()
 
     famd = fit_famd(tr)
     coords = {"FAMD": (famd_transform(famd, tr).iloc[:, :K], np.asarray(famd.percentage_of_variance_)[:K] / 100)}

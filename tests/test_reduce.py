@@ -19,7 +19,7 @@ def make_df(n=400, seed=0):
         df[f"BILL_AMT{i}"] = rng.normal(20000, 30000, n)
         df[f"PAY_AMT{i}"] = rng.uniform(0, 30000, n)
         df[f"PAY_{i}"] = rng.integers(-2, 5, n)
-    # đảm bảo đủ mọi mức category để one-hot ra 33 chiều
+    # đảm bảo đủ mọi mức category để one-hot ra 51 chiều
     df.loc[df.index[:4], "EDUCATION"] = [1, 2, 3, 4]
     df.loc[df.index[:3], "MARRIAGE"] = [1, 2, 3]
     df.loc[df.index[:2], "SEX"] = [1, 2]
@@ -77,8 +77,8 @@ def test_compare_chi_fit_tren_train(data):
 def test_compare_return_coords_dung_hinh(data):
     df_tr, y_tr, df_va, y_va = data
     _, coords = rd.compare_reductions(df_tr, y_tr, df_va, y_va, return_coords=True)
-    assert coords["PCA"][0].shape == (280, 33) and coords["PCA"][1].shape == (120, 33)
-    assert coords["FAMD"][0].shape == (280, 30) and coords["FAMD"][1].shape == (120, 30)
+    assert coords["PCA"][0].shape == (280, 51) and coords["PCA"][1].shape == (120, 51)
+    assert coords["FAMD"][0].shape == (280, 31) and coords["FAMD"][1].shape == (120, 31)
 
 
 def test_compare_cot_khoi_thu_hai(data):

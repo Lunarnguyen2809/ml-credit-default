@@ -33,11 +33,11 @@ _BLOCK_COLORS = {"PAY": "#e45756", "BILL_AMT": "#4c78a8", "PAY_AMT": "#54a24b",
 # ---------------------------------------------------------------- tiện ích dùng chung
 
 def feature_block(name: str) -> str:
-    """Khối của một tên đặc trưng: PAY (PAY_1..6), BILL_AMT, PAY_AMT, Dẫn xuất, còn lại là Hồ sơ.
+    """Khối của một tên đặc trưng: PAY (PAY_1..6, kể cả PAY_1_-2, PAY_1_late), BILL_AMT, PAY_AMT, Dẫn xuất, còn lại là Hồ sơ.
 
     Hồ sơ gồm LIMIT_BAL, AGE và các cột/mức của SEX, EDUCATION, MARRIAGE (kể cả dạng one-hot `SEX_1`).
     """
-    if re.fullmatch(r"PAY_\d", name):
+    if re.fullmatch(r"PAY_\d(_(-\d|0|late))?", name):
         return "PAY"
     if name.startswith("BILL_AMT"):
         return "BILL_AMT"
@@ -63,7 +63,7 @@ def n_components_for(ratio, threshold: float) -> int:
     return int(np.searchsorted(cum, threshold - 1e-12) + 1)
 
 
-def explained_summary(ratio, k: int = 11, thresholds=(0.8, 0.9)) -> dict:
+def explained_summary(ratio, k: int = 17, thresholds=(0.8, 0.9)) -> dict:
     """Con số cho báo cáo/#12: số thành phần đạt từng ngưỡng và tích lũy tại `k` thành phần."""
     out = {f"n_for_{int(t * 100)}%": n_components_for(ratio, t) for t in thresholds}
     out[f"cum_at_{k}"] = float(np.sum(ratio[:k]))
@@ -80,10 +80,10 @@ def _sample_idx(n: int, size: int, seed: int) -> np.ndarray:
 # ---------------------------------------------------------------- PCA (#10)
 
 def pca_input(df_train: pd.DataFrame, df_val: pd.DataFrame | None = None, use_derived: bool = True):
-    """Đầu vào của PCA: `build_preprocessor` (one-hot + signed_log + StandardScaler) fit trên train.
+    """Đầu vào của PCA: `build_preprocessor` (one-hot và cờ PAY giữ 0/1, cột liên tục signed_log/scale) fit trên train.
 
     `df_*` là dữ liệu sau `add_derived_features` (có thể còn cột nhãn, bị bỏ qua). Trả về
-    (pre, X_train, X_val) với X là DataFrame 34 cột (30 nếu `use_derived=False`) có tên đặc trưng
+    (pre, X_train, X_val) với X là DataFrame 52 cột (48 nếu `use_derived=False`) có tên đặc trưng
     từ `get_feature_names_out()`; X_val là None nếu không truyền `df_val`. Val chỉ transform.
     """
     pre = build_preprocessor(use_derived=use_derived)
@@ -123,7 +123,7 @@ def famd_input(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def fit_famd(df_train: pd.DataFrame, n_components: int = 30, seed: int = 0) -> prince.FAMD:
+def fit_famd(df_train: pd.DataFrame, n_components: int = 31, seed: int = 0) -> prince.FAMD:
     """Fit prince.FAMD trên dữ liệu hỗn hợp CHƯA one-hot (category SEX/EDUCATION/MARRIAGE + 24 cột số).
 
     `df_train` là dữ liệu sau `add_derived_features` (cột lạ như nhãn bị bỏ, xem `famd_input`).
@@ -131,8 +131,9 @@ def fit_famd(df_train: pd.DataFrame, n_components: int = 30, seed: int = 0) -> p
     tự chuẩn hóa (trung bình 0, độ lệch chuẩn 1), category mã hóa kiểu MCA: chỉ thị x của mức có tần suất p
     thành (x - p) / sqrt(p) (mặc định `rescale_with_std=False` của prince, FAMD chuẩn). Mỗi mức đóng góp quán
     tính 1 - p, nên mức càng HIẾM đóng góp càng nhiều (nhược điểm của MCA, không phải ưu điểm); một biến q mức
-    đóng góp q - 1. Sự cân bằng giữa biến số và biến phân loại chỉ có trên từng trục, xem `axis_links`. Tổng quán tính = 24 + (10 - 3) = 31. LATE_TREND là tổ hợp tuyến tính của PAY_1..6 nên hạng thực là 30:
-    30 thành phần đã cho tổng tỉ lệ giải thích = 1.
+    đóng góp q - 1. Sự cân bằng giữa biến số và biến phân loại chỉ có trên từng trục, xem `axis_links`.
+    Tổng quán tính = 24 + (10 - 3) = 31. Từ #57, LATE_TREND tính trên số tháng trễ nên không còn là tổ hợp tuyến tính
+    của PAY_1..6: cần đủ 31 thành phần để tổng tỉ lệ giải thích = 1. PAY vẫn là biến số ở đây (chờ #60).
     `random_state=seed` cố định; fit chạy dưới 1 giây trên ~21 nghìn dòng.
 
     Ngoài ra lưu `model.p_train_` (Series: tần suất từng mức category trên TRAIN, index = `one_hot_columns_`)
@@ -190,10 +191,11 @@ def axis_links(coords: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------- loadings
 
 def get_loadings(model, feature_names=None) -> pd.DataFrame:
-    """Bảng loadings (đặc trưng x thành phần), cùng nghĩa 'tương quan với thành phần' cho cả hai mô hình.
+    """Bảng loadings (đặc trưng x thành phần); với cột số là tương quan với thành phần ở cả hai mô hình.
 
-    - PCA: `components_.T * sqrt(explained_variance_)`; vì đầu vào đã chuẩn hóa nên đây là hệ số tương quan
-      giữa đặc trưng và thành phần. Cần `feature_names` (34 tên).
+    - PCA: `components_.T * sqrt(explained_variance_)`: hiệp phương sai giữa đặc trưng và thành phần đã chuẩn hóa. Với
+      cột liên tục (đã scale) đó là hệ số tương quan; cột 0/1 không scale (#57) nên loading nhỏ hơn tương quan, đúng bằng
+      phần phương sai thật mà cột đó góp vào. Cần `feature_names` (52 tên).
     - FAMD: `column_coordinates_` của prince: với cột số là tương quan với thành phần; với category là tọa độ
       của từng mức (SEX_1, ...), thang đo khác nên chỉ so sánh tương đối.
     """
@@ -256,7 +258,7 @@ def plot_loadings(model, feature_names, n_components, path) -> Path:
 
 # ---------------------------------------------------------------- scree, scatter, quan hệ với nhãn
 
-def plot_scree(ratio, path, title: str = "Scree plot", k: int = 11) -> Path:
+def plot_scree(ratio, path, title: str = "Scree plot", k: int = 17) -> Path:
     """Cột tỉ lệ giải thích từng thành phần + đường tích lũy; vạch ngang 80%, 90% và vạch đứng tại `k`."""
     ratio = np.asarray(ratio)
     x = np.arange(1, len(ratio) + 1)
@@ -409,12 +411,12 @@ def plot_tsne(X, y, path, seed: int = 0, max_points: int = 5000, pca_dims: int |
 
 # ---------------------------------------------------------------- so sánh PCA và FAMD (#12)
 
-def compare_reductions(df_train, y_train, df_val, y_val, k: int = 11, seed: int = 0,
+def compare_reductions(df_train, y_train, df_val, y_val, k: int = 17, seed: int = 0,
                        return_coords: bool = False):
     """Bảng so sánh PCA và FAMD tại `k` thành phần (mỗi phương pháp một dòng). Fit CHỈ trên train.
 
     `df_*` là dữ liệu sau `add_derived_features`. Cột:
-    - `cum_var_k`, `n_for_80%`, `n_for_90%`: giải thích (PCA: phương sai trên 34 chiều đã one-hot; FAMD: quán
+    - `cum_var_k`, `n_for_80%`, `n_for_90%`: giải thích (PCA: phương sai trên 52 chiều đã mã hóa; FAMD: quán
       tính tổng 31 của dữ liệu hỗn hợp, nên hai thang đo không hoàn toàn cùng loại).
     - `auc_abs_max`, `auc_abs_mean`: ROC-AUC đơn biến (không phụ thuộc dấu) của từng thành phần trong `k`
       thành phần đầu, tính trên validation; `best_comp` là thành phần đạt max.

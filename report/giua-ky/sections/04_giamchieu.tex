@@ -65,7 +65,7 @@ FAMD (Factor Analysis of Mixed Data)~\cite{pages2014,prince_lib} dành cho dữ 
   \label{fig:p4-famdload}
 \end{figure}
 
-Trục hồ sơ của PCA không mất đi ở FAMD mà lùi một bậc: F4 (5,3\% quán tính) có $\eta^2=0{,}62$ với \texttt{MARRIAGE} và $r^2=0{,}68$ với \texttt{AGE}, và tương quan 0,90 (về độ lớn) với PC3. Thứ hạng thay đổi do cách mã hóa: chuẩn hóa one-hot cho mỗi cột phương sai 1 nên \texttt{MARRIAGE} nặng 3, còn FAMD cho nó $q-1=2$, trong đó hai mức phổ biến chỉ còn 0,54 và 0,47. Kiểm chứng thêm: nếu PCA giữ one-hot ở dạng 0/1, $\eta^2$ lớn nhất với \texttt{MARRIAGE} trong 6 TP đầu chỉ khoảng 0,30, trong khi PC3 của bản chuẩn hóa đạt 0,87. Vậy việc PC3 gần như chỉ mô tả hồ sơ chủ yếu là hệ quả của việc chuẩn hóa cột one-hot, không phải cấu trúc nổi bật của dữ liệu. % nguồn: python -m scripts.check_famd_axes --cu
+Trục hồ sơ của PCA không mất đi ở FAMD mà lùi một bậc: F4 (5,3\% quán tính) có $\eta^2=0{,}62$ với \texttt{MARRIAGE} và $r^2=0{,}68$ với \texttt{AGE}, và tương quan 0,90 (về độ lớn) với PC3. Thứ hạng thay đổi do cách mã hóa: chuẩn hóa one-hot cho mỗi cột phương sai 1 nên \texttt{MARRIAGE} nặng 3, còn FAMD cho nó $q-1=2$, trong đó hai mức phổ biến chỉ còn 0,54 và 0,47. Kiểm chứng thêm: nếu PCA giữ one-hot ở dạng 0/1, trục này không biến mất mà lùi xuống TP5 (4,5\% phương sai; $r^2=0{,}63$ với \texttt{AGE}, $\eta^2=0{,}30$ với \texttt{MARRIAGE}), trong khi PC3 của bản chuẩn hóa có $\eta^2=0{,}87$. Vậy việc PC3 gần như chỉ mô tả hồ sơ chủ yếu là hệ quả của việc chuẩn hóa cột one-hot, không phải cấu trúc nổi bật của dữ liệu. % nguồn: python -m scripts.check_famd_axes --cu
 Tỉ lệ vỡ nợ theo phân vị của F2 tăng từ 8,1\% lên 58,7\%, giống PC2 của PCA.
 
 \subsection{So sánh PCA và FAMD}\label{sec:p4-sosanh}

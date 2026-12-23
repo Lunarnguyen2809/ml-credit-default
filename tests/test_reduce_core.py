@@ -53,10 +53,10 @@ def famd(tr):
 
 def test_pca_input_chieu_ten_cot_index(tr, va):
     pre, Xtr, Xva = pca_input(tr, va)
-    assert Xtr.shape == (len(tr), 34) and Xva.shape == (len(va), 34)
+    assert Xtr.shape == (len(tr), 52) and Xva.shape == (len(va), 52)
     assert list(Xtr.columns) == list(Xva.columns)
     assert list(Xtr.index) == list(tr.index) and list(Xva.index) == list(va.index)
-    assert pca_input(tr, use_derived=False)[1].shape[1] == 30
+    assert pca_input(tr, use_derived=False)[1].shape[1] == 48
     assert pca_input(tr)[2] is None  # không có val
 
 
@@ -85,7 +85,7 @@ def test_fit_pca_chi_tren_train_doi_val_khong_doi_mo_hinh(tr, va):
 def test_fit_pca_n_components_va_ti_le_giai_thich(tr):
     _, Xtr, _ = pca_input(tr)
     full = fit_pca(Xtr)
-    assert full.n_components_ == 34
+    assert full.n_components_ == 52
     r = explained_ratio(full)
     assert r.sum() == pytest.approx(1.0)
     assert np.all(np.diff(r) <= 1e-12)  # không tăng
@@ -191,7 +191,7 @@ def test_famd_quan_tinh_moi_muc_bang_1_tru_p(famd, tr):
 
 
 def test_axis_links_tong_bang_tri_rieng_va_trong_0_1(tr):
-    famd = fit_famd(tr, n_components=30)  # đủ thành phần: SVD ngẫu nhiên của prince với ít thành phần chỉ xấp xỉ
+    famd = fit_famd(tr, n_components=31)  # đủ thành phần: SVD ngẫu nhiên của prince với ít thành phần chỉ xấp xỉ
     link = axis_links(famd_transform(famd, tr), tr)
     assert list(link.index) == FAMD_COLS and link.to_numpy().min() >= 0 and link.to_numpy().max() <= 1 + 1e-9
     np.testing.assert_allclose(link.sum().to_numpy()[:10], famd.eigenvalues_[:10], rtol=1e-6)
@@ -206,6 +206,7 @@ def test_axis_links_eta2_bien_hai_muc_bang_r2(tr):
 
 def test_feature_block():
     assert feature_block("PAY_3") == "PAY"
+    assert feature_block("PAY_3_-2") == feature_block("PAY_3_0") == feature_block("PAY_3_late") == "PAY"
     assert feature_block("PAY_AMT3") == "PAY_AMT"
     assert feature_block("BILL_AMT6") == "BILL_AMT"
     assert feature_block("UTIL_RATIO") == "Dẫn xuất"
@@ -217,13 +218,13 @@ def test_get_loadings_pca_la_tuong_quan_voi_thanh_phan(tr):
     _, Xtr, _ = pca_input(tr)
     pca = fit_pca(Xtr, n_components=4)
     load = get_loadings(pca, list(Xtr.columns))
-    assert load.shape == (34, 4) and list(load.columns) == ["PC1", "PC2", "PC3", "PC4"]
+    assert load.shape == (52, 4) and list(load.columns) == ["PC1", "PC2", "PC3", "PC4"]
     Z = pca.transform(Xtr)
-    # đầu vào đã chuẩn hóa -> loading = hệ số tương quan giữa đặc trưng và thành phần
+    # cột liên tục đã chuẩn hóa -> loading = hệ số tương quan giữa đặc trưng và thành phần
     # (sai khác hệ số sqrt(n/(n-1)) do sklearn dùng ddof=1, StandardScaler dùng ddof=0)
     n = len(Xtr)
     for j in (0, 1, 2, 3):
-        for name in ["PAY_1", "LIMIT_BAL"]:
+        for name in ["PAY_1_late", "LIMIT_BAL"]:
             corr = np.corrcoef(Xtr[name], Z[:, j])[0, 1]
             assert load.loc[name, f"PC{j + 1}"] == pytest.approx(corr * np.sqrt(n / (n - 1)), abs=1e-6)
     assert (load**2).to_numpy().max() <= 1 + 1e-9

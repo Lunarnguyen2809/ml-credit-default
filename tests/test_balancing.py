@@ -1,12 +1,13 @@
 """Test src/balancing.py – dữ liệu giả lập, nhanh."""
 import numpy as np
+import pandas as pd
 import pytest
 from sklearn.naive_bayes import GaussianNB
 
-from src.balancing import LABELS, augmentation_counts, class_counts, make_smotenc, run_balancing
-from src.data import PROFILE_CAT, TARGET
+from src.balancing import CATEGORICAL, LABELS, signed_expm1, augmentation_counts, class_counts, make_smotenc, run_balancing
+from src.data import DERIVED_COLS, PAY_STATUS, PROFILE_CAT, TARGET
 from src.models import build_logistic, build_naive_bayes, build_pipeline, prefix_grid
-from src.preprocess import make_splits
+from src.preprocess import add_derived_features, make_splits, signed_log
 from tests.test_models import CFG, make_fake_df
 
 df = make_fake_df()
@@ -18,7 +19,7 @@ X, y = df.drop(columns=TARGET), df[TARGET]
 
 def test_make_smotenc_1_1_va_category_theo_ten():
     smp = make_smotenc(3)
-    assert smp.categorical_features == PROFILE_CAT and smp.sampling_strategy == 1.0 and smp.random_state == 3
+    assert smp.categorical_features == CATEGORICAL == PROFILE_CAT + PAY_STATUS and smp.sampling_strategy == 1.0 and smp.random_state == 3
     Xr, yr = smp.fit_resample(X, y)
     c = class_counts(yr)
     assert c["n0"] == c["n1"] == class_counts(y)["n0"]  # lớp 1 nâng lên bằng lớp 0
@@ -37,6 +38,36 @@ def test_smotenc_category_khong_bi_noi_suy():
     for col in PROFILE_CAT:
         assert set(Xr[col].unique()) <= set(Xf[col].unique())
         assert len(set(Xr[col].unique())) >= 2  # không suy biến về một giá trị
+
+
+def test_smotenc_mau_tong_hop_hop_le_ve_nghiep_vu():
+    Xr, _ = make_smotenc(3).fit_resample(X, y)
+    pd.testing.assert_frame_equal(Xr.iloc[:len(X)], X.reset_index(drop=True))  # dòng gốc giữ nguyên, đứng trước
+    syn = Xr.iloc[len(X):]
+    assert len(syn) > 0
+    for c in PAY_STATUS:
+        assert set(syn[c]) <= set(X.loc[y == 1, c])  # không có PAY lẻ
+    # đặc trưng dẫn xuất khớp chính các cột gốc của mẫu tổng hợp
+    pd.testing.assert_frame_equal(syn, add_derived_features(syn.drop(columns=DERIVED_COLS))[X.columns])
+    for c in ("LIMIT_BAL", "AGE", "BILL_AMT1"):  # nội suy nên không vượt khoảng giá trị của lớp thiểu số
+        assert syn[c].between(X.loc[y == 1, c].min() - 1e-6, X.loc[y == 1, c].max() + 1e-6).all()
+
+
+def test_smotenc_lang_gieng_khong_phu_thuoc_don_vi_tien():
+    # Nhân AGE với 1000 chỉ đổi đơn vị: nếu có chuẩn hóa thì láng giềng (và mọi cột khác) không đổi
+    a, _ = make_smotenc(3).fit_resample(X, y)
+    b, _ = make_smotenc(3).fit_resample(X.assign(AGE=X["AGE"] * 1000.0), y)
+    pd.testing.assert_frame_equal(a.drop(columns="AGE"), b.drop(columns="AGE"))
+
+
+def test_signed_expm1_nguoc_signed_log():
+    v = np.array([-5e5, -1.0, 0.0, 3.0, 1e6])
+    np.testing.assert_allclose(signed_expm1(signed_log(v)), v)
+
+
+def test_smotenc_bo_sex_van_chay():
+    pipe = build_pipeline(GaussianNB(), "full", CFG, sampler=make_smotenc, drop_cols=("SEX",)).fit(X.drop(columns="SEX"), y)
+    assert len(pipe.predict(X.drop(columns="SEX"))) == len(X)
 
 
 def test_sampler_chi_dung_train_khong_dung_validation():
