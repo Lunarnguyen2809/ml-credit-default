@@ -202,7 +202,7 @@ def _filter_sampler_cols(smp, drop_cols):
 def build_pipeline(estimator, data_form, cfg, seed=0, sampler=None, drop_cols=(), sampler_stage="raw"):
     """Pipeline mới cho 1 lượt chạy: [sampler] -> build_preprocessor -> [PCA] -> ("model", estimator).
 
-    data_form: "full" (33 chiều, 29 nếu cfg['use_derived']=False) hoặc "pca11" (PCA(cfg['n_components_reduced'],
+    data_form: "full" (34 chiều, 30 nếu cfg['use_derived']=False) hoặc "pca11" (PCA(cfg['n_components_reduced'],
     random_state=seed) trong pipeline, nên chỉ fit trên train / trên phần train của từng fold).
     sampler: None | đối tượng imblearn (được clone) | factory `callable(seed) -> sampler` (mỗi lượt một
     sampler mới có seed, vd `lambda seed: SMOTENC(categorical_features=PROFILE_CAT, random_state=seed)`).

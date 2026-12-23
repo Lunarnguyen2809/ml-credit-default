@@ -83,7 +83,7 @@ def pca_input(df_train: pd.DataFrame, df_val: pd.DataFrame | None = None, use_de
     """Đầu vào của PCA: `build_preprocessor` (one-hot + signed_log + StandardScaler) fit trên train.
 
     `df_*` là dữ liệu sau `add_derived_features` (có thể còn cột nhãn, bị bỏ qua). Trả về
-    (pre, X_train, X_val) với X là DataFrame 33 cột (29 nếu `use_derived=False`) có tên đặc trưng
+    (pre, X_train, X_val) với X là DataFrame 34 cột (30 nếu `use_derived=False`) có tên đặc trưng
     từ `get_feature_names_out()`; X_val là None nếu không truyền `df_val`. Val chỉ transform.
     """
     pre = build_preprocessor(use_derived=use_derived)
@@ -130,7 +130,8 @@ def fit_famd(df_train: pd.DataFrame, n_components: int = 30, seed: int = 0) -> p
     Lựa chọn để so sánh công bằng với PCA: cột tiền qua `signed_log` như đầu vào PCA, cột số được prince
     tự chuẩn hóa (trung bình 0, độ lệch chuẩn 1), category mã hóa kiểu MCA (one-hot nội bộ, trọng số theo
     tần suất) nên mức hiếm không bị thổi phồng. Mặc định `rescale_with_std=False` của prince (FAMD chuẩn):
-    tổng quán tính = 24 + (9 - 3) = 30, nên tối đa 30 thành phần và tổng tỉ lệ giải thích = 1.
+    tổng quán tính = 24 + (10 - 3) = 31. LATE_TREND là tổ hợp tuyến tính của PAY_1..6 nên hạng thực là 30:
+    30 thành phần đã cho tổng tỉ lệ giải thích = 1.
     `random_state=seed` cố định; fit chạy dưới 1 giây trên ~21 nghìn dòng.
 
     Ngoài ra lưu `model.p_train_` (Series: tần suất từng mức category trên TRAIN, index = `one_hot_columns_`)
@@ -172,7 +173,7 @@ def get_loadings(model, feature_names=None) -> pd.DataFrame:
     """Bảng loadings (đặc trưng x thành phần), cùng nghĩa 'tương quan với thành phần' cho cả hai mô hình.
 
     - PCA: `components_.T * sqrt(explained_variance_)`; vì đầu vào đã chuẩn hóa nên đây là hệ số tương quan
-      giữa đặc trưng và thành phần. Cần `feature_names` (33 tên).
+      giữa đặc trưng và thành phần. Cần `feature_names` (34 tên).
     - FAMD: `column_coordinates_` của prince: với cột số là tương quan với thành phần; với category là tọa độ
       của từng mức (SEX_1, ...), thang đo khác nên chỉ so sánh tương đối.
     """
@@ -393,8 +394,8 @@ def compare_reductions(df_train, y_train, df_val, y_val, k: int = 11, seed: int 
     """Bảng so sánh PCA và FAMD tại `k` thành phần (mỗi phương pháp một dòng). Fit CHỈ trên train.
 
     `df_*` là dữ liệu sau `add_derived_features`. Cột:
-    - `cum_var_k`, `n_for_80%`, `n_for_90%`: giải thích (PCA: phương sai trên 33 chiều đã one-hot; FAMD: quán
-      tính trên 30 chiều hỗn hợp, nên hai thang đo không hoàn toàn cùng loại).
+    - `cum_var_k`, `n_for_80%`, `n_for_90%`: giải thích (PCA: phương sai trên 34 chiều đã one-hot; FAMD: quán
+      tính tổng 31 của dữ liệu hỗn hợp, nên hai thang đo không hoàn toàn cùng loại).
     - `auc_abs_max`, `auc_abs_mean`: ROC-AUC đơn biến (không phụ thuộc dấu) của từng thành phần trong `k`
       thành phần đầu, tính trên validation; `best_comp` là thành phần đạt max.
     - `lr_roc_auc`, `lr_pr_auc`: LogisticRegression (mặc định) fit trên `k` thành phần của train,

@@ -67,7 +67,7 @@ src/
   balancing.py            K2 (#15): `make_smotenc(seed)` (B2, category theo tên cột, 1:1), `class_counts`, `augmentation_counts` (số mẫu trước/sau, cả từng fold), `run_balancing` (B0/B1/B2 → `results/results_balancing.csv`, scenario K2)
   evaluate.py             K1b (#22): registry `MODELS` (NB, Logistic; SVM thêm 1 dòng khi #49 merge), `fit_run` fit lại mô hình tốt nhất của K1 (kiểm tra tái lập PR-AUC với CSV), confusion matrix, ROC/PR, calibration + ECE/Brier, phân tích false negative (2 ngưỡng: mặc định, oof)
   metrics.py              hàm tính metric, ghi results (`log_result`) và gộp các file kết quả (`load_results`)
-  score_reg.py            mục 2.4(c) (xong, #23): `make_score_target`, `fit_regressors` (Ridge, K-NN), `run_score_regression` (→ `results/results_score_reg.csv`); score từ bộ phân loại 33 chiều học trên train, chỉ đầu vào hồi quy đổi 33/11 chiều; SVM tạm dùng `SVC` trong file này, chuyển sang `models.build_svm_rbf` khi #20 merge
+  score_reg.py            mục 2.4(c) (xong, #23): `make_score_target`, `fit_regressors` (Ridge, K-NN), `run_score_regression` (→ `results/results_score_reg.csv`); score từ bộ phân loại học trên train với dữ liệu đầy đủ, chỉ đầu vào hồi quy đổi đầy đủ/11 chiều; SVM tạm dùng `SVC` trong file này, chuyển sang `models.build_svm_rbf` khi #20 merge
   two_stage.py            mô-đun mở rộng 2 tầng (tùy chọn)
 notebooks/                01_preprocess, 02_eda, 02_reduce, 02c_compare_reduce, 03_naive_bayes, 03_logistic, 03b_balancing, 03c_derived_features, 03d_pred_vs_actual, 04_cluster, 05_score_reg ... 06_two_stage, mỗi notebook gọi hàm trong src/
 results/
@@ -76,6 +76,7 @@ results/
                           cột mới tự được thêm
   figures/                hình cho báo cáo (7 hình EDA do src/eda.py sinh ra, xem mục "Vẽ lại hình EDA"; `default_rate_by_n_late.png` do `notebooks/02_eda.ipynb` sinh ra (mục 6, đặc trưng dẫn xuất); 10 hình PCA/FAMD `pca_*.png`, `famd_*.png` do `notebooks/02_reduce.ipynb` sinh ra; 3 hình `tsne_*.png` và bảng `results/reduce_compare.csv` do `notebooks/02c_compare_reduce.ipynb` sinh ra; 6 hình `cluster_*.png` do `notebooks/04_cluster.ipynb` sinh ra; `nb_validation_curve.png`, `nb_learning_curve.png` do `notebooks/03_naive_bayes.ipynb` sinh ra; `logistic_validation_curve.png`, `logistic_learning_curve.png` do `notebooks/03_logistic.ipynb` sinh ra; `balancing_pr_auc_f1.png`, `balancing_precision_recall.png` do `notebooks/03b_balancing.ipynb` sinh ra; `score_reg_r2_bar.png`, `score_reg_pred_vs_actual.png` do `notebooks/05_score_reg.ipynb` sinh ra; 4 hình `k1b_*.png` do `notebooks/03d_pred_vs_actual.ipynb` sinh ra; 2 hình `issue16_k3_33d_vs_29d_7-3.png`, `issue16_k3_per_seed_7-3.png` do `notebooks/03c_derived_features.ipynb` sinh ra; `svm_cv_heatmap.png` do `notebooks/03_svm_rbf.ipynb` sinh ra)
 report/giua-ky/           báo cáo giữa kỳ LaTeX (XeLaTeX, chạy build.sh), main.pdf
+scripts/ablation_clean.py so sánh cách làm sạch (#56): `python -m scripts.ablation_clean` -> `results/ablation_clean_7-3.csv`
 scripts/create_issues.sh  tạo label, milestone và issue trên GitHub
 tests/                    pytest cho hàm dùng chung trong src/ (dữ liệu giả lập)
 .github/workflows/        CI: chạy pytest mỗi lần push / pull request
@@ -96,7 +97,7 @@ Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua 5 seed.
 
 - **K1. Phân loại (2.4a):** 3 mô hình (NB, Logistic, SVM RBF)
   × 3 tỉ lệ train:validation (8:2, 7:3, 6:4)
-  × 2 dạng dữ liệu: 33 chiều đầy đủ / 11 chiều PCA
+  × 2 dạng dữ liệu: 34 chiều đầy đủ / 11 chiều PCA
 - **K1b. Dự đoán so với thực tế (2.4b)**, tỉ lệ 7:3:
   confusion matrix, ROC và PR chồng 3 mô hình, mỗi mô hình hai ngưỡng (mặc định và oof);
   calibration (reliability diagram), Brier score và ECE;
@@ -105,7 +106,7 @@ Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua 5 seed.
   của mô hình
 - **K2. Tăng cường dữ liệu:** B0 không xử lý / B1 `class_weight` / B2 SMOTENC
   – tỉ lệ 7:3, 3 mô hình
-- **K3. Đặc trưng dẫn xuất:** có (33 chiều) / không (29 chiều) – tỉ lệ 7:3
+- **K3. Đặc trưng dẫn xuất:** có (34 chiều) / không (30 chiều) – tỉ lệ 7:3
 - **K4. Đối chứng FAMD** 11 chiều – tỉ lệ 7:3, 3 mô hình
 - **K5. Hồi quy trên score (2.4c):** 2 score (Logistic, SVM) × Ridge, K-NN
   × 2 dạng dữ liệu × 3 tỉ lệ
@@ -115,10 +116,14 @@ Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua 5 seed.
 - **K7. Công bằng:** recall, FPR theo SEX và nhóm tuổi; có / không có SEX
 - **K8. (Mở rộng)** mô-đun 2 tầng M1, M2, M4, M4' – tỉ lệ 7:3
 
-Dữ liệu 33 chiều = 29 chiều sau mã hóa + 4 đặc trưng dẫn xuất.
+> **Đang sửa theo nhận xét của thầy (#62).** Từ #56, `clean()` giữ đủ 30.000 dòng và tách EDUCATION nên dữ liệu có 34 chiều.
+> Notebook 02–05, `results/results_*.csv` và báo cáo giữa kỳ vẫn là số cũ (29.965 dòng, 33 chiều) cho tới khi chạy lại (chạy K1 trước `03d` và `05`, vì hai notebook này đọc tham số K1 từ csv).
+> Bản "trước" lưu ở `results/truoc_sua/`.
+
+Dữ liệu 34 chiều = 30 chiều sau mã hóa + 4 đặc trưng dẫn xuất.
 Cờ `use_derived` trong `configs/experiment.yaml` bật/tắt 4 đặc trưng này
 (mặc định `true`; K3 ở tỉ lệ 7:3 chạy `false`).
-29 chiều sau mã hóa gồm: `LIMIT_BAL`, `AGE`, `SEX` one-hot 2, `EDUCATION` one-hot 4,
+30 chiều sau mã hóa gồm: `LIMIT_BAL`, `AGE`, `SEX` one-hot 2, `EDUCATION` one-hot 5,
 `MARRIAGE` one-hot 3, `PAY_1..6`, `BILL_AMT1..6`, `PAY_AMT1..6`.
 
 ### Phân hoạch train/validation
