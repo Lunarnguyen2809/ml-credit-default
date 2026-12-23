@@ -71,13 +71,21 @@ def test_late_trend_bang_polyfit_va_dau_dung():
     out = add_derived_features(df)
     t = np.arange(6)  # PAY_6 -> t=0 ... PAY_1 -> t=5
     for i in range(len(df)):
-        y = [df.loc[i, f"PAY_{6 - k}"] for k in range(6)]
+        y = [max(df.loc[i, f"PAY_{6 - k}"], 0) for k in range(6)]  # số tháng trễ, không phải PAY thô (#57)
         assert out["LATE_TREND"].iloc[i] == pytest.approx(np.polyfit(t, y, 1)[0])
     # xấu đi dần (PAY_6 thấp, PAY_1 cao) -> dương
     row = make_df(1)
     for k, v in zip(range(6, 0, -1), [-1, 0, 1, 2, 3, 4]):
         row[f"PAY_{k}"] = v
     assert add_derived_features(row)["LATE_TREND"].iloc[0] > 0
+
+
+def test_late_trend_khong_doi_khi_chi_doi_trang_thai():
+    # -2/-1/0 đều là 0 tháng trễ: chuyển giữa ba trạng thái không phải "xấu đi"
+    row = make_df(1)
+    for k, v in zip(range(6, 0, -1), [-2, -2, -1, -1, 0, 0]):
+        row[f"PAY_{k}"] = v
+    assert add_derived_features(row)["LATE_TREND"].iloc[0] == 0
 
 
 def make_y(n=200, seed=0):

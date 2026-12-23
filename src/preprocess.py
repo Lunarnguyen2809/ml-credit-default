@@ -77,7 +77,8 @@ def add_derived_features(df: pd.DataFrame) -> pd.DataFrame:
     - UTIL_RATIO = BILL_AMT1 / LIMIT_BAL
     - PAY_RATIO = PAY_AMT1 / BILL_AMT2, cắt về [0, 1]; gán 1 khi BILL_AMT2 <= 0
     - N_LATE = số cột PAY_x >= 1
-    - LATE_TREND = hệ số góc OLS của PAY_x theo thời gian, t = 0 (PAY_6, cũ nhất) ... t = 5
+    - LATE_TREND = hệ số góc OLS của số tháng trễ max(PAY_x, 0) theo thời gian (#57: không dùng PAY thô, vì -2/-1/0
+      là ba kiểu khách chứ không phải ba bậc), t = 0 (PAY_6, cũ nhất) ... t = 5
       (PAY_1, mới nhất); dương = đang xấu đi. Tính bằng công thức đóng, vector hóa.
     """
     out = df.copy()
@@ -90,7 +91,7 @@ def add_derived_features(df: pd.DataFrame) -> pd.DataFrame:
     pay = out[PAY_STATUS].to_numpy(dtype=float)  # cột PAY_1..PAY_6 (mới -> cũ)
     out["N_LATE"] = (pay >= 1).sum(axis=1)
 
-    x = pay[:, ::-1]  # đảo thành cũ -> mới: PAY_6 ở t = 0, PAY_1 ở t = 5
+    x = np.maximum(pay, 0)[:, ::-1]  # số tháng trễ; đảo thành cũ -> mới: PAY_6 ở t = 0, PAY_1 ở t = 5
     tc = np.arange(x.shape[1], dtype=float)
     tc -= tc.mean()
     out["LATE_TREND"] = (x - x.mean(axis=1, keepdims=True)) @ tc / (tc**2).sum()
@@ -159,29 +160,59 @@ def load_splits(seeds, ratios: dict, in_dir=DATA_DIR / "splits") -> dict:
     return splits
 
 
-def build_preprocessor(use_derived: bool = True) -> Pipeline:
-    """Pipeline (imblearn) mã hóa + log + scale (mục 4.1, bước 6-7); fit CHỈ trên train.
+PAY_STATES = [-2, -1, 0]  # không dùng thẻ / trả đủ / trả tối thiểu (quay vòng): ba kiểu khách, không phải ba bậc
 
-    Bước 1, ColumnTransformer:
+
+def months_late(x):
+    """Số tháng trễ max(PAY, 0): -2, -1, 0 -> 0; từ 1 trở lên giữ nguyên (phần thật sự có thứ tự của PAY)."""
+    return np.maximum(x, 0)
+
+
+def _late_names(_, names):
+    return [f"{n}_late" for n in names]
+
+
+class ContinuousScaler(StandardScaler):
+    """StandardScaler bỏ qua cột 0/1 (#57): cột chỉ chứa 0 và 1 trên train có mean_ = 0, scale_ = 1 nên giữ nguyên.
+
+    Chuẩn hóa cột 0/1 biến giá trị 1 của nhóm có tần suất p thành khoảng sqrt((1-p)/p): nhóm càng hiếm càng bị phóng
+    to (EDUCATION = 4, p = 0,4%, thành khoảng 15). `binary_` là mask các cột được giữ nguyên.
+    """
+
+    def fit(self, X, y=None, sample_weight=None):
+        super().fit(X, y, sample_weight)
+        A = np.asarray(X)
+        self.binary_ = ((A == 0) | (A == 1)).all(axis=0)
+        self.mean_[self.binary_], self.var_[self.binary_], self.scale_[self.binary_] = 0.0, 1.0, 1.0
+        return self
+
+
+def build_preprocessor(use_derived: bool = True) -> Pipeline:
+    """Pipeline (imblearn) mã hóa + log + scale (mục 4.1, bước 6-7; sửa ở #57); fit CHỈ trên train.
+
+    Bước 1 "columns", ColumnTransformer (chưa chuẩn hóa):
     - one-hot SEX/EDUCATION/MARRIAGE (2 + 5 + 3 = 10 cột; sau clean() EDUCATION chỉ còn 1..5,
       MARRIAGE 1..3). `handle_unknown="ignore"`: nhãn lạ ở validation thành vector 0, không lỗi.
-    - signed_log cho `MONEY_COLS` (13 cột tiền: LIMIT_BAL, BILL_AMT1..6, PAY_AMT1..6)
-    - AGE, PAY_1..PAY_6 (giữ dạng số thứ bậc) và, nếu `use_derived`, `DERIVED_COLS` đi thẳng qua
-    Bước 2, StandardScaler trên toàn bộ cột (kể cả one-hot) -> trung bình 0, độ lệch chuẩn 1 trên train.
+    - signed_log cho `MONEY_COLS` (13 cột tiền: LIMIT_BAL, BILL_AMT1..6, PAY_AMT1..6); AGE đi thẳng qua
+    - mỗi PAY_k tách thành 3 cờ trạng thái `PAY_STATES` (18 cột 0/1, vd "PAY_1_-2"; cả ba bằng 0 nghĩa là đang trễ)
+      và số tháng trễ `months_late` (6 cột, vd "PAY_1_late")
+    - nếu `use_derived`: `DERIVED_COLS` đi thẳng qua
+    Bước 2 "scaler", `ContinuousScaler`: cột liên tục có trung bình 0, độ lệch chuẩn 1 trên train; cột 0/1 giữ nguyên.
 
-    Đầu ra 34 chiều (30 nếu `use_derived=False`; khi đó df đầu vào không cần có cột dẫn xuất).
-    Thứ tự cột: one-hot, tiền (log), AGE, PAY_1..6, [dẫn xuất]. `get_feature_names_out()` trả về
-    tên cột theo đúng thứ tự (vd "SEX_1", "LIMIT_BAL", "PAY_1", "UTIL_RATIO"), dùng cho PCA loadings.
-
-    Dùng `imblearn.pipeline.Pipeline` để sau này chèn SMOTENC/SMOTE (chỉ chạy lúc fit) trong từng fold CV.
+    Đầu ra 52 chiều (48 nếu `use_derived=False`; khi đó df đầu vào không cần có cột dẫn xuất).
+    Thứ tự cột: one-hot, tiền (log), AGE, cờ PAY, số tháng trễ, [dẫn xuất]. `get_feature_names_out()` của bước 1
+    trả về tên cột theo đúng thứ tự, dùng cho PCA loadings.
     """
-    passthrough_cols = ["AGE"] + PAY_STATUS + (DERIVED_COLS if use_derived else [])
-    column_transformer = ColumnTransformer(
-        transformers=[
-            ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), PROFILE_CAT),
-            ("log", FunctionTransformer(signed_log, feature_names_out="one-to-one"), MONEY_COLS),
-            ("pass", "passthrough", passthrough_cols),
-        ],
-        verbose_feature_names_out=False,  # tên cột gốc, không tiền tố "cat__"; không trùng giữa các khối
-    )
-    return Pipeline([("columns", column_transformer), ("scaler", StandardScaler())])
+    transformers = [
+        ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), PROFILE_CAT),
+        ("log", FunctionTransformer(signed_log, feature_names_out="one-to-one"), MONEY_COLS),
+        ("age", "passthrough", ["AGE"]),
+        ("pay_state", OneHotEncoder(categories=[PAY_STATES] * len(PAY_STATUS), handle_unknown="ignore",
+                                    sparse_output=False), PAY_STATUS),
+        ("pay_late", FunctionTransformer(months_late, feature_names_out=_late_names), PAY_STATUS),
+    ]
+    if use_derived:
+        transformers.append(("derived", "passthrough", DERIVED_COLS))
+    # tên cột gốc, không tiền tố "cat__"; không trùng giữa các khối
+    column_transformer = ColumnTransformer(transformers, verbose_feature_names_out=False)
+    return Pipeline([("columns", column_transformer), ("scaler", ContinuousScaler())])

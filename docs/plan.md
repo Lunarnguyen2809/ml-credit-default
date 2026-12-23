@@ -11,6 +11,7 @@
 >   - (e) Mục 7.1 đã cập nhật trong repo (phân công theo issue, mô-đun 2 tầng tách riêng do synaamin làm, tùy chọn; QuynhRua chủ trì tài liệu giữa kỳ #17–#19; thêm hạn theo milestone); Google Doc chưa sửa.
 >   - (f) Repo có thêm `report/giua-ky/` (báo cáo giữa kỳ LaTeX, #17) ngoài cây thư mục ở mục 7.4.
 >   - (g) Làm sạch đổi theo nhận xét của thầy (#56): giữ dòng trùng, EDUCATION {0,5,6} thành nhóm "không rõ" riêng, nên 34 chiều thay vì 33; bảng 2.2 và mục 4.1 bên dưới là bản cũ.
+>   - (h) Tiền xử lý đổi theo nhận xét của thầy (#57): chỉ scale cột liên tục, PAY_k tách thành 3 cờ trạng thái và số tháng trễ, LATE_TREND tính trên số tháng trễ; 52 chiều (48 nếu bỏ đặc trưng dẫn xuất), giảm về 1/3 là 17 thay vì 11; mục 2.5 và 4.1 bên dưới là bản cũ.
 > - Hai sơ đồ (mục 3 và mục 5) bị mất khi xuất Google Doc; đã vẽ lại bằng mermaid từ hình gốc.
 
 ## 1. Tóm tắt đề tài
