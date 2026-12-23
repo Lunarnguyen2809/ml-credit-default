@@ -9,13 +9,13 @@ from sklearn.exceptions import ConvergenceWarning
 from imblearn.over_sampling import RandomOverSampler, SMOTENC
 from sklearn.decomposition import PCA
 from sklearn.linear_model import LogisticRegression
-from sklearn.naive_bayes import GaussianNB
+from sklearn.naive_bayes import CategoricalNB, GaussianNB
 from sklearn.svm import SVC
 
 from src.data import PROFILE_CAT, TARGET
 from src.metrics import load_results
 from src.models import (
-    build_logistic, build_naive_bayes, build_pipeline, build_svm_rbf, choose_threshold,
+    MixedNB, build_logistic, build_naive_bayes, build_pipeline, build_svm_rbf, choose_threshold,
     prefix_grid, run_classification, score_function,
 )
 from src.preprocess import add_derived_features, make_splits
@@ -77,7 +77,7 @@ def test_prefix_grid_doi_ten_buoc():
 
 
 def test_build_naive_bayes_truyen_params():
-    assert isinstance(build_naive_bayes(), GaussianNB)
+    assert isinstance(build_naive_bayes(), MixedNB)
     assert build_naive_bayes({"var_smoothing": 0.5}).var_smoothing == 0.5
 
 

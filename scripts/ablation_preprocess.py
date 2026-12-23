@@ -18,15 +18,16 @@ from sklearn.compose import ColumnTransformer
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
+from sklearn.naive_bayes import GaussianNB
 
 from src.config import RESULTS_DIR, load_config
 from src.data import DERIVED_COLS, MONEY_COLS, PAY_STATUS, PROFILE_CAT, load_raw
-from src.models import build_logistic, build_naive_bayes, build_svm_rbf, score_function
+from src.models import build_logistic, build_svm_rbf, score_function
 from src.preprocess import (ContinuousScaler, add_derived_features, build_preprocessor, clean, make_splits,
                             signed_log)
 
 MODELS = {
-    "naive_bayes": lambda: build_naive_bayes({"var_smoothing": 3.0}),
+    "naive_bayes": lambda: GaussianNB(var_smoothing=3.0),
     "logistic": lambda: build_logistic({"C": 1.0, "penalty": "l2", "solver": "lbfgs"}),
     "svm_rbf": lambda: build_svm_rbf({"C": 1.0, "gamma": "scale"}),
 }
