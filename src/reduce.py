@@ -63,7 +63,7 @@ def n_components_for(ratio, threshold: float) -> int:
     return int(np.searchsorted(cum, threshold - 1e-12) + 1)
 
 
-def explained_summary(ratio, k: int = 11, thresholds=(0.8, 0.9)) -> dict:
+def explained_summary(ratio, k: int = 17, thresholds=(0.8, 0.9)) -> dict:
     """Con số cho báo cáo/#12: số thành phần đạt từng ngưỡng và tích lũy tại `k` thành phần."""
     out = {f"n_for_{int(t * 100)}%": n_components_for(ratio, t) for t in thresholds}
     out[f"cum_at_{k}"] = float(np.sum(ratio[:k]))
@@ -237,7 +237,7 @@ def plot_loadings(model, feature_names, n_components, path) -> Path:
 
 # ---------------------------------------------------------------- scree, scatter, quan hệ với nhãn
 
-def plot_scree(ratio, path, title: str = "Scree plot", k: int = 11) -> Path:
+def plot_scree(ratio, path, title: str = "Scree plot", k: int = 17) -> Path:
     """Cột tỉ lệ giải thích từng thành phần + đường tích lũy; vạch ngang 80%, 90% và vạch đứng tại `k`."""
     ratio = np.asarray(ratio)
     x = np.arange(1, len(ratio) + 1)
@@ -390,7 +390,7 @@ def plot_tsne(X, y, path, seed: int = 0, max_points: int = 5000, pca_dims: int |
 
 # ---------------------------------------------------------------- so sánh PCA và FAMD (#12)
 
-def compare_reductions(df_train, y_train, df_val, y_val, k: int = 11, seed: int = 0,
+def compare_reductions(df_train, y_train, df_val, y_val, k: int = 17, seed: int = 0,
                        return_coords: bool = False):
     """Bảng so sánh PCA và FAMD tại `k` thành phần (mỗi phương pháp một dòng). Fit CHỈ trên train.
 

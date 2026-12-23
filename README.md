@@ -64,10 +64,10 @@ src/
   reduce.py               PCA (#10), FAMD (#11), hàm vẽ/đo dùng chung, bảng so sánh PCA–FAMD (`compare_reductions`) và `plot_tsne` (#12)
   cluster.py              GMM, K-Means: chọn k (k_stability: BIC + ARI giữa các seed), kiểm tra suy biến GMM, chỉ số chất lượng, quan hệ cụm - nhãn, hồ sơ cụm, hình, lưu/nạp mô hình (#21)
   models.py               `build_naive_bayes` (xong, #13), `build_logistic(params=None, class_weight=None)` (xong, #14: saga, max_iter=5000; `class_weight="balanced"` cho B1); `build_svm_rbf(params=None, class_weight=None)` (xong, #20: `SVC(kernel="rbf", cache_size=1000)`, không bật `probability` nên dùng `decision_function`, ngưỡng 0, Brier = nan; dò lưới trên mẫu con `grid_subsample` rồi fit lại trên toàn train). Phần dùng chung: `prefix_grid`, `tune`, `choose_threshold`, `score_function`, `build_pipeline`, `run_classification` (chạy 1 kịch bản, mặc định K1: tỉ lệ × dạng dữ liệu × seed → dò lưới → ghi `results/results_<model>.csv`). Móc mở rộng của `run_classification`: `sampler` (factory(seed), vd SMOTENC cho B2), `sampler_stage` ("raw" trước preprocessor, mặc định | "processed" sau scaler, trước PCA/model), `pipeline_factory` (callable(est, data_form, cfg, seed) → Pipeline, cho FAMD-11/không SEX; không dùng chung với `sampler`/`sampler_stage` → ValueError), `drop_cols` (vd `("SEX",)` cho K7; cũng lọc cột đó khỏi `categorical_features` của SMOTENC), `tune_subsample` (dò lưới trên mẫu con phân tầng rồi fit lại trên toàn train; tự lấy `grid_subsample` của SVM), `scenario` (nhãn kịch bản, nằm trong khóa thay thế), `thr_source` ("val" mặc định, `val_opt_*` lạc quan | "oof", nên dùng cho bảng so sánh cuối). `balancing` là nhãn (nhãn "B2*" mà thiếu `sampler`/`pipeline_factory` → ValueError; B1 → `build_logistic(class_weight="balanced")`, B2 → `sampler`). Quy ước lưới: khóa dạng `model__<tham số>` (config dùng khóa trần, đi qua `prefix_grid`)
-  balancing.py            K2 (#15): `make_smotenc(seed)` (B2, category theo tên cột, 1:1), `class_counts`, `augmentation_counts` (số mẫu trước/sau, cả từng fold), `run_balancing` (B0/B1/B2 → `results/results_balancing.csv`, scenario K2)
+  balancing.py            K2 (#15): `ScaledSMOTENC` / `make_smotenc(seed)` (B2, 1:1; nội suy trên thang log + scale, hồ sơ và PAY là category, tính lại đặc trưng dẫn xuất cho mẫu tổng hợp, #58), `class_counts`, `augmentation_counts` (số mẫu trước/sau, cả từng fold), `run_balancing` (B0/B1/B2 → `results/results_balancing.csv`, scenario K2)
   evaluate.py             K1b (#22): registry `MODELS` (NB, Logistic; SVM thêm 1 dòng khi #49 merge), `fit_run` fit lại mô hình tốt nhất của K1 (kiểm tra tái lập PR-AUC với CSV), confusion matrix, ROC/PR, calibration + ECE/Brier, phân tích false negative (2 ngưỡng: mặc định, oof)
   metrics.py              hàm tính metric, ghi results (`log_result`) và gộp các file kết quả (`load_results`)
-  score_reg.py            mục 2.4(c) (xong, #23): `make_score_target`, `fit_regressors` (Ridge, K-NN), `run_score_regression` (→ `results/results_score_reg.csv`); score từ bộ phân loại học trên train với dữ liệu đầy đủ, chỉ đầu vào hồi quy đổi đầy đủ/11 chiều; SVM tạm dùng `SVC` trong file này, chuyển sang `models.build_svm_rbf` khi #20 merge
+  score_reg.py            mục 2.4(c) (xong, #23): `make_score_target`, `fit_regressors` (Ridge, K-NN), `run_score_regression` (→ `results/results_score_reg.csv`); score từ bộ phân loại học trên train với dữ liệu đầy đủ, chỉ đầu vào hồi quy đổi đầy đủ/17 chiều; SVM tạm dùng `SVC` trong file này, chuyển sang `models.build_svm_rbf` khi #20 merge
   two_stage.py            mô-đun mở rộng 2 tầng (tùy chọn)
 notebooks/                01_preprocess, 02_eda, 02_reduce, 02c_compare_reduce, 03_naive_bayes, 03_logistic, 03b_balancing, 03c_derived_features, 03d_pred_vs_actual, 04_cluster, 05_score_reg ... 06_two_stage, mỗi notebook gọi hàm trong src/
 results/
@@ -78,6 +78,7 @@ results/
 report/giua-ky/           báo cáo giữa kỳ LaTeX (XeLaTeX, chạy build.sh), main.pdf
 scripts/ablation_clean.py so sánh cách làm sạch (#56): `python -m scripts.ablation_clean` -> `results/ablation_clean_7-3.csv`
 scripts/ablation_preprocess.py so sánh cách tiền xử lý (#57): `python -m scripts.ablation_preprocess` -> `results/ablation_preprocess_7-3.csv`
+scripts/ablation_smotenc.py so sánh SMOTENC trước/sau khi sửa (#58): `python -m scripts.ablation_smotenc` -> `results/ablation_smotenc_7-3.csv`
 scripts/create_issues.sh  tạo label, milestone và issue trên GitHub
 tests/                    pytest cho hàm dùng chung trong src/ (dữ liệu giả lập)
 .github/workflows/        CI: chạy pytest mỗi lần push / pull request
@@ -108,11 +109,11 @@ Kết quả báo cáo dạng trung bình ± độ lệch chuẩn qua 5 seed.
 - **K2. Tăng cường dữ liệu:** B0 không xử lý / B1 `class_weight` / B2 SMOTENC
   – tỉ lệ 7:3, 3 mô hình
 - **K3. Đặc trưng dẫn xuất:** có (52 chiều) / không (48 chiều) – tỉ lệ 7:3
-- **K4. Đối chứng FAMD** 11 chiều – tỉ lệ 7:3, 3 mô hình
+- **K4. Đối chứng FAMD** 17 chiều – tỉ lệ 7:3, 3 mô hình
 - **K5. Hồi quy trên score (2.4c):** 2 score (Logistic, SVM) × Ridge, K-NN
   × 2 dạng dữ liệu × 3 tỉ lệ
 - **K6. Phân cụm (2.3):** GMM (`reg_covar` 1e-2, `n_init` 5; chọn k ổn định giữa 5 seed: ARI trung bình >= 0,8,
-  BIC trung bình nhỏ nhất, bỏ k = 2) và K-Means (chọn k theo silhouette) trên 11 thành phần PCA của train,
+  BIC trung bình nhỏ nhất, bỏ k = 2) và K-Means (chọn k theo silhouette) trên 17 thành phần PCA của train,
   k = 2..10; nhãn chỉ dùng để đánh giá cụm sau khi phân cụm
 - **K7. Công bằng:** recall, FPR theo SEX và nhóm tuổi; có / không có SEX
 - **K8. (Mở rộng)** mô-đun 2 tầng M1, M2, M4, M4' – tỉ lệ 7:3
@@ -178,7 +179,7 @@ run_classification("logistic", build_logistic, prefix_grid(cfg["grids"]["logisti
 
 Gộp mọi file để phân tích: `from src.metrics import load_results; res = load_results()` (đọc `results/results*.csv`).
 Ví dụ B2 (SMOTENC trong pipeline, chỉ fit trên train):
-`run_classification("logistic", build_logistic, grid, cfg, df, splits, balancing="B2_smotenc", sampler=lambda seed: SMOTENC(categorical_features=PROFILE_CAT, random_state=seed))`.
+`run_classification("logistic", build_logistic, grid, cfg, df, splits, balancing="B2_smotenc", sampler=make_smotenc)`.
 
 B0/B1/B2 đã có hàm bọc sẵn: `run_balancing("logistic", build_logistic, grid, cfg, df, splits)` (ghi `results/results_balancing.csv`, scenario `K2`, `thr_source="oof"`, có cả B0 để so cùng điều kiện).
 

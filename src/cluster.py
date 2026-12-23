@@ -1,4 +1,4 @@
-"""Phân cụm (mục 4.3, issue #21), chạy trên 11 thành phần PCA của tập train, bỏ qua nhãn.
+"""Phân cụm (mục 4.3, issue #21), chạy trên 17 thành phần PCA (n_components_reduced) của tập train, bỏ qua nhãn.
 
 Nhãn chỉ dùng SAU khi phân cụm để đánh giá (`cluster_label_report`, tô hình dạng điểm). Mọi mô hình
 (preprocessor, PCA, GMM, K-Means) fit trên train; validation chỉ transform / predict / predict_proba.
