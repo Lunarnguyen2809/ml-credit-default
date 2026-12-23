@@ -81,6 +81,7 @@ scripts/ablation_preprocess.py so sánh cách tiền xử lý (#57): `python -m 
 scripts/ablation_smotenc.py so sánh SMOTENC trước/sau khi sửa (#58): `python -m scripts.ablation_smotenc` -> `results/ablation_smotenc_7-3.csv`
 scripts/check_famd_axes.py kiểm chứng trục MARRIAGE–AGE khi đổi cách mã hóa cột phân loại (#60), chỉ in bảng
 scripts/create_issues.sh  tạo label, milestone và issue trên GitHub
+scripts/overfit_table.py  bảng train/CV/kiểm định cho báo cáo (#61), chạy lại sau K1: `python -m scripts.overfit_table` -> `report/giua-ky/sections/tab_overfit.tex`
 tests/                    pytest cho hàm dùng chung trong src/ (dữ liệu giả lập)
 .github/workflows/        CI: chạy pytest mỗi lần push / pull request
 ```
