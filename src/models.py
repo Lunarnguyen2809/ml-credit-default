@@ -83,8 +83,8 @@ class MixedNB(ClassifierMixin, BaseEstimator):
         out = self.gauss_.predict_joint_log_proba(cont) if self.gauss_ is not None else \
             np.tile(self.cat_.class_log_prior_, (len(X), 1))
         if codes is not None:
-            for log_p, k in zip(self.cat_.feature_log_prob_, codes.T):  # log_p: (số lớp, số mức)
-                out = out + np.where(k[:, None] >= 0, log_p[:, k].T, 0.0)
+            for log_p, k in zip(self.cat_.feature_log_prob_, codes.T):  # log_p: (số lớp, số mức); k = -1 là mức lạ
+                out = out + np.where(k[:, None] >= 0, log_p[:, np.maximum(k, 0)].T, 0.0)
         return out
 
     def predict_proba(self, X):

@@ -79,6 +79,7 @@ report/giua-ky/           báo cáo giữa kỳ LaTeX (XeLaTeX, chạy build.sh)
 scripts/ablation_clean.py so sánh cách làm sạch (#56): `python -m scripts.ablation_clean` -> `results/ablation_clean_7-3.csv`
 scripts/ablation_preprocess.py so sánh cách tiền xử lý (#57): `python -m scripts.ablation_preprocess` -> `results/ablation_preprocess_7-3.csv`
 scripts/ablation_nb.py    so sánh GaussianNB với MixedNB (#59): `python -m scripts.ablation_nb` -> `results/ablation_nb_7-3.csv`
+scripts/nb_brier.py       vì sao Brier của MixedNB kém (#59): `python -m scripts.nb_brier` -> `results/nb_brier_7-3.csv`
 scripts/ablation_smotenc.py so sánh SMOTENC trước/sau khi sửa (#58): `python -m scripts.ablation_smotenc` -> `results/ablation_smotenc_7-3.csv`
 scripts/check_famd_axes.py kiểm chứng trục MARRIAGE–AGE khi đổi cách mã hóa cột phân loại (#60), chỉ in bảng
 scripts/create_issues.sh  tạo label, milestone và issue trên GitHub
