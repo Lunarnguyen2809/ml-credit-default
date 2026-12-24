@@ -1,6 +1,6 @@
 # Tiến trình và ghi chú chung
 
-Cập nhật lần cuối 2026-12-04. Trạng thái thật xem GitHub (issue, PR, milestone); file này chỉ là bản tóm tắt cho cả nhóm.
+Cập nhật lần cuối 2026-12-06. Trạng thái thật xem GitHub (issue, PR, milestone); file này chỉ là bản tóm tắt cho cả nhóm.
 
 ## 1. Các đợt
 
@@ -40,9 +40,9 @@ Người: Bích = Lunarnguyen2809, Quỳnh Anh = QuynhRua, synaamin = synaamin.
 | 15 | 3 | So sánh tăng cường dữ liệu B0/B1/B2 | synaamin | mở | #45 (đã merge) |
 | 16 | 3 | So sánh có và không có đặc trưng dẫn xuất | Quỳnh Anh | đóng | #42 (đã merge) |
 | 17 | 4 | Báo cáo giữa kỳ | Quỳnh Anh | mở | - |
-| 18 | 4 | Slide giữa kỳ | Quỳnh Anh | mở | - |
+| 18 | 4 | Slide giữa kỳ | Quỳnh Anh | mở | #55 (mở) |
 | 19 | 4 | README và kiểm tra tái lập | Quỳnh Anh | mở | - |
-| 20 | 5 | SVM RBF | Quỳnh Anh | mở | #49 (mở) |
+| 20 | 5 | SVM RBF | Quỳnh Anh | đóng | #49 (đã merge) |
 | 21 | 5 | Phân cụm GMM và K-Means | Bích | đóng | #39 |
 | 22 | 5 | Mục 2.4(b): dự đoán so với thực tế | Bích | đang làm (NB + Logistic xong, SVM chờ #49) | (sắp mở) |
 | 23 | 5 | Mục 2.4(c): hồi quy trên score | synaamin | mở | #46 (mở) |
